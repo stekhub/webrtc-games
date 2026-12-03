@@ -1,21 +1,38 @@
 # WebRTC Games
 
-Two multiplayer browser games. Each one is a single HTML file with no assets and no game server: graphics, sound and music are generated in code, and players connect to each other directly over WebRTC.
+Multiplayer browser games. Each one is a single HTML file with no assets and no game server: graphics, sound and music are generated in code, and players connect to each other directly over WebRTC.
 
 | Game | Play | What it is |
 |---|---|---|
-| **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races and a last-bean-standing final for up to 8 players. Best with a controller. |
+| **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in four versions, one by each Claude model. Best with a controller. |
 | **Instagib Duel** | **▶ https://stekhub.github.io/webrtc-games/instagib-duel/** | A fast one-hit-kill arena shooter for up to 6 players. Mouse and keyboard. |
 
 Both work the same way online: press **Play online** and you land in a lobby with everyone else who is playing. The first player in becomes the host, and a match starts on its own once a second player joins.
 
 ---
 
-## Wobble Rush
+## Wobble Rush: one brief, four models
+
+Four Claude models each got the same brief and built their own version: a party obstacle race with googly-eyed monsters, Mario 64 style triple jumps (a normal jump, a bigger one when you jump again on landing, then a somersault), controller support, and peer-to-peer multiplayer using Instagib Duel's menus and lobby code as a reference. No assets: everything generated in code, in a single HTML file.
+
+[The Wobble Rush page](https://stekhub.github.io/webrtc-games/) lets you pick a version:
+
+| Version | Model | File | Size | Players |
+|---|---|---|---|---|
+| [**Wobble Rush**](https://stekhub.github.io/webrtc-games/wobble-rush/index-fable-5.2.html) | Claude Fable 5.2 | [`index-fable-5.2.html`](wobble-rush/index-fable-5.2.html) | 136 KB | up to 8 |
+| [**Googly Gauntlet**](https://stekhub.github.io/webrtc-games/wobble-rush/index-opus-5.5.html) | Claude Opus 5.5 | [`index-opus-5.5.html`](wobble-rush/index-opus-5.5.html) | 163 KB | up to 8 |
+| [**Googly Dash**](https://stekhub.github.io/webrtc-games/wobble-rush/index-sonnet-5.5.html) | Claude Sonnet 5.5 | [`index-sonnet-5.5.html`](wobble-rush/index-sonnet-5.5.html) | 120 KB | up to 6 |
+| [**Googly Dash**](https://stekhub.github.io/webrtc-games/wobble-rush/index-haiku-5.5.html) | Claude Haiku 5.5 | [`index-haiku-5.5.html`](wobble-rush/index-haiku-5.5.html) | 73 KB | up to 6 |
+
+Each version has its own lobby names, so players of different versions never end up in the same lobby: play the same one as your friends.
+
+The rest of this section describes the Fable 5.2 version, which was later extended with two more levels.
+
+### Fable 5.2's Wobble Rush
 
 A party game with bean-shaped monsters with googly eyes. Race over obstacle courses before the timer runs out, then try to be the last one standing in the final.
 
-### Controls
+#### Controls
 
 | Controller | Keyboard and mouse | Action |
 |---|---|---|
@@ -27,7 +44,7 @@ A party game with bean-shaped monsters with googly eyes. Race over obstacle cour
 | Start | Esc | Pause |
 | D-pad and A | Mouse | Menus |
 
-### The three jumps
+#### The three jumps
 
 - **Jump:** 1.65 m. A short tap gives a short hop.
 - **Double jump:** press jump again within a quarter second of landing: 2.55 m.
@@ -35,7 +52,7 @@ A party game with bean-shaped monsters with googly eyes. Race over obstacle cour
 
 Three stars at the bottom of the screen show where you are in the chain.
 
-### Levels
+#### Levels
 
 The host picks one level, or "all three, one after another".
 
@@ -43,16 +60,16 @@ The host picks one level, or "all three, one after another".
 - **Sky Scramble:** shorter but much less forgiving. Stepping stones, beams with no rails, lifts, a floor that crumbles behind you, and a narrow hill with fast boulders.
 - **Meltdown (the final):** five floors of hexagon tiles over a sea of goo. A tile drops out shortly after anyone touches it. Fall in and you are out; the last racer standing wins.
 
-### Rules
+#### Rules
 
 - **Races:** reach the finish before the timer runs out. Everyone who makes it qualifies, ranked by time. Falling off puts you back at the last checkpoint.
 - **Final:** no respawns. Eliminated players watch the rest from a spectator camera.
 - **Solo run:** race the ghost of your own best time on each course. In Meltdown your best is the longest time survived.
 - In the last 30 seconds of a race the music speeds up.
 
-### How it works
+#### How it works
 
-- **One file:** [`wobble-rush/index.html`](wobble-rush/index.html), about 1,500 lines of JavaScript, using [three.js](https://threejs.org/) and [PeerJS](https://peerjs.com/) from a CDN.
+- **One file:** [`wobble-rush/index-fable-5.2.html`](wobble-rush/index-fable-5.2.html), about 1,500 lines of JavaScript, using [three.js](https://threejs.org/) and [PeerJS](https://peerjs.com/) from a CDN.
 - **Monsters** are built from simple shapes in four body types and eight colours. The pupils sit on springs and are pushed around by the body's acceleration, which is what makes the eyes googly. Waddle, squash and stretch, arm flailing and the somersault are all animated in code.
 - **Physics** runs at a fixed 120 steps per second. Everything you can touch is a box, a round platform or a ball. Moving things carry you when you stand on them and launch you when they hit you.
 - **Obstacles are never sent over the network.** Every obstacle's position is a pure function of the match clock, and guests synchronise their clock with the host's. So everyone sees the same sweeper in the same place.
@@ -120,7 +137,7 @@ The host picks the map in the lobby.
 
 ---
 
-## How the networking works (both games)
+## How the networking works (all games)
 
 - **Peer-to-peer over WebRTC.** PeerJS's free public server only introduces the players to each other. After that, all game data goes directly between browsers.
 - **Matchmaking without a server.** The lobby names are fixed (`…-0`, `…-1`, …). Pressing Play tries to *claim* lobby 0 on the PeerJS server. If that works, you are the host; if the name is taken, you join whoever holds it. A full lobby, or one that does not answer within 10 seconds, sends you on to the next number.
@@ -134,7 +151,7 @@ Serve the folder with any static web server, for example:
 python -m http.server 8000
 ```
 
-Then open http://localhost:8000 for Wobble Rush or http://localhost:8000/instagib-duel/ for Instagib Duel. Opening the files directly from disk may not work, because browsers restrict modules loaded from `file://` pages.
+Then open http://localhost:8000 for the Wobble Rush versions or http://localhost:8000/instagib-duel/ for Instagib Duel. Opening the files directly from disk may not work, because browsers restrict modules loaded from `file://` pages.
 
 ## Support
 
