@@ -6,8 +6,9 @@ Multiplayer browser games. Each one is a single HTML file with no assets and no 
 |---|---|---|
 | **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in four versions, one by each Claude model. Best with a controller. |
 | **Instagib Duel** | **▶ https://stekhub.github.io/webrtc-games/instagib-duel/** | A fast one-hit-kill arena shooter for up to 6 players. Mouse and keyboard. |
+| **Moonquiver** | **▶ https://stekhub.github.io/webrtc-games/moonquiver/** | A 2D archery brawler for up to 6 players. Three arrows, one hit kills. Keyboard or controller. |
 
-Both work the same way online: press **Play online** and you land in a lobby with everyone else who is playing. The first player in becomes the host, and a match starts on its own once a second player joins.
+All of them work the same way online: press **Play online** and you land in a lobby with everyone else who is playing. The first player in becomes the host, and a match starts on its own once a second player joins.
 
 ---
 
@@ -137,6 +138,48 @@ The host picks the map in the lobby.
 
 ---
 
+## Moonquiver
+
+A 2D archery brawler in a moonlit ruin. Everyone carries three arrows, one hit kills, and you have to pick your arrows back up. The arena wraps around at every edge.
+
+### Controls
+
+| | Keyboard | Controller |
+|---|---|---|
+| Move / aim | WASD or arrow keys | Stick or D-pad |
+| Jump | Space or Z | A |
+| Shoot (hold to aim, release to fire) | J or X | X or B |
+| Dodge | K, C or Shift | Triggers or bumpers |
+| Chat / menu | Enter / Esc | Start |
+
+### Rules
+
+- **Arrows** fly in a shallow arc, stick in walls and can be picked up by anyone. For the first moments of flight they lean slightly toward a rival who is nearly in their path. Your own arrow can kill you.
+- **Dodge** in any of eight directions. An arrow you dodge through is caught and added to your quiver.
+- **Stomp:** landing on another archer's head kills them, unless they are mid-dodge.
+- **Chests:** two appear each round and hold either two arrows or a shield that absorbs one hit.
+- **Rounds** end when one archer is left standing; then everyone respawns for the next round.
+- **Frags:** every kill is a frag, and shooting yourself costs one. The first to the frag limit (5, 10, 15 or 20; the host chooses, default 10) wins the game, and the next game starts on its own.
+- **Practice vs bots** plays offline against three bots.
+- Add `?room=anything` to the address for a private set of lobbies.
+
+### Movement
+
+The movement follows the forgiveness rules Maddy Thorson described for Celeste: coyote time, buffered jumps, half gravity at the top of a held jump, corner correction for jumps and dodges, popping up onto ledges you dodge through, stored momentum from the moving platform, and wall jumps that work from two pixels away. Jumping out of a ground dodge gives a long, low hyper jump.
+
+### How it works
+
+- **One file:** [`moonquiver/index.html`](moonquiver/index.html), about 1,300 lines of JavaScript, using [PeerJS](https://peerjs.com/) from a CDN. No assets.
+- **Pixel art in code:** stone, moss, vines, the sky and the archers are all painted by code onto a 480 x 272 canvas.
+- **Lighting:** a WebGL pass lights the scene with lanterns, crystals, archers and flying arrows. Walls cast shadows, the painted pixels double as a bump map, and bright areas bloom.
+- **Movement** uses whole-pixel steps, so questions like "is there room one pixel further" have exact answers.
+- **Who decides what:** each browser decides whether its own archer was hit or caught an arrow, so a dodge you saw succeed did succeed. The stomper claims a stomp. The host owns arrows, ammo and the frag count.
+- **Arrows** are sent once when fired and then simulated by every browser. Because of the homing, the shooter's browser sends one correction when the homing ends, so the arrow sticks in the same place for everyone.
+- **Limitation:** there is little anti-cheat. The host checks ammo, fire rate, that a guest only speaks for its own archer and that a stomp is plausible, but a modified client could ignore hits.
+- **Sound** and music are synthesized with the Web Audio API.
+
+---
+
 ## How the networking works (all games)
 
 - **Peer-to-peer over WebRTC.** PeerJS's free public server only introduces the players to each other. After that, all game data goes directly between browsers.
@@ -151,7 +194,7 @@ Serve the folder with any static web server, for example:
 python -m http.server 8000
 ```
 
-Then open http://localhost:8000 for the Wobble Rush versions or http://localhost:8000/instagib-duel/ for Instagib Duel. Opening the files directly from disk may not work, because browsers restrict modules loaded from `file://` pages.
+Then open http://localhost:8000 for the Wobble Rush versions http://localhost:8000/instagib-duel/ for Instagib Duel or http://localhost:8000/moonquiver/ for Moonquiver. Opening the files directly from disk may not work, because browsers restrict modules loaded from `file://` pages.
 
 ## Support
 
