@@ -154,7 +154,7 @@ const RUN = 120, ACC_G = 1200, ACC_A = 780, GRAV = 900, MAX_FALL = 250, FAST_FAL
 const JUMP_V = -190, VAR_T = 0.14, COYOTE = 0.1, BUFFER = 0.1, APEX = 40;
 const WALL_NEAR = 2, WALL_NEAR_SUPER = 5, WJ_VX = 165, WJ_LOCK = 0.14;
 const DODGE_T = 0.25, DODGE_CD = 0.4, DODGE_V = 290, HYPER_VX = 245, HYPER_VY = -150;
-const ARROW_V = 295, ARROW_G = 110, ARROW_STRAIGHT = 0.12, HOME_T = 0.4, HOME_CONE = 0.5, HOME_RANGE = 170, HOME_RATE = 1.5, START_AMMO = 3, MAX_AMMO = 6, FIRE_CD = 0.28;
+const ARROW_V = 295, ARROW_G = 110, ARROW_STRAIGHT = 0.12, HOME_T = 0.4, HOME_CONE = 0.5, HOME_RANGE = 170, HOME_RATE = 1.5, START_AMMO = 3, MAX_AMMO = 6, FIRE_CD = 0;
 const BODY_H = 14, DUCK_H = 9;
 
 /* ---------- state ---------- */
@@ -351,7 +351,7 @@ function homeArrow(r, dt) {
 }
 function dropArrow(r, x, y) { r.x = x; r.y = y; r.vx *= -0.12; r.vy = -70; r.harmless = true; r.age = 1; r.trail.length = 0; }
 function fire(a) {
-  if (a.ammo <= 0) { sfx.click(); a.fireCd = 0.15; return; }
+  if (a.ammo <= 0) { sfx.click(); return; }
   let dx = a.ax, dy = a.ay; const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
   const fxv = dx, fyv = dy;
   const x = mod(a.x + fxv * 5, W), y = mod(a.y - a.h * 0.55 + fyv * 5, H), id = a.id * 100000 + (arrowSeq++ % 100000);
@@ -412,7 +412,7 @@ function authority(m, c) {
   }
   let ev = null;
   if (m.t === 'fire') {
-    if (c) { const now = performance.now(); if (p.ammo <= 0 || now - (p.fireAt || 0) < 150 || Math.floor(m.a / 100000) !== p.id || Math.hypot(m.vx, m.vy) > ARROW_V + 5 || Math.hypot(wrapD(m.x - p.x, W), wrapD(m.y - p.y, H)) > 60) return; p.fireAt = now; }
+    if (c) { const now = performance.now(); if (p.ammo <= 0 || Math.floor(m.a / 100000) !== p.id || Math.hypot(m.vx, m.vy) > ARROW_V + 5 || Math.hypot(wrapD(m.x - p.x, W), wrapD(m.y - p.y, H)) > 60) return; p.fireAt = now; }
     ev = { t: 'fire', v: p.id, a: m.a, x: m.x, y: m.y, vx: m.vx, vy: m.vy, ts: m.ts };
   } else if (m.t === 'pick' || (m.t === 'hit' && m.k === 'catch')) {
     const r = arrows.get(m.a); if (!r || r.st === 2 || (p.ammo >= MAX_AMMO && m.t === 'pick')) return;
