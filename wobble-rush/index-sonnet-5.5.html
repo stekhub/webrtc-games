@@ -795,7 +795,7 @@ function pollInput(dt) {
 }
 
 /* =====================================================================
-   Player movement: Mario-64 style triple jump
+   Player movement: triple jump
    ===================================================================== */
 function resetMe() { Object.assign(me, { onGround: false, ground: null, coyote: 0, jumpBuf: 0, chain: -1, chainT: 0, flip: 0, flipping: false, stun: 0, invuln: 0, dive: 0, diveCool: 0, dead: 0, anim: 0, wave: 0, fallSfx: false }); me.vel.set(0, 0, 0); me.gv.set(0, 0, 0); }
 function placeMe(x, y, z, yaw) { me.pos.set(x, y + 0.02, z); me.yaw = yaw; resetMe(); me.lastY = y; cam.yaw = yaw; cam.pos.copy(me.pos); cam.tgt.copy(me.pos); }

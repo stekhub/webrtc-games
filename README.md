@@ -7,6 +7,7 @@ Multiplayer browser games. Each one is a single HTML file with no assets and no 
 | **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in five versions: one by each Claude model and one by Qwen. Best with a controller. |
 | **Instagib Duel** | **▶ https://stekhub.github.io/webrtc-games/instagib-duel/** | A fast one-hit-kill arena shooter for up to 6 players. Mouse and keyboard. |
 | **Moonquiver** | **▶ https://stekhub.github.io/webrtc-games/moonquiver/** | A 2D archery brawler for up to 6 players. Three arrows, one hit kills. Keyboard or controller. |
+| **Starblade** | **▶ https://stekhub.github.io/webrtc-games/starblade/** | A third-person laser sword duel for up to 6 players. Three styles, directional slashes, blocks and blade locks. Mouse and keyboard. |
 
 All of them work the same way online: press **Play online** and you land in a lobby with everyone else who is playing. The first player in becomes the host, and a match starts on its own once a second player joins.
 
@@ -14,7 +15,7 @@ All of them work the same way online: press **Play online** and you land in a lo
 
 ## Wobble Rush: one brief, five models
 
-Four Claude models and one Qwen model each got the same brief and built their own version: a party obstacle race with googly-eyed monsters, Mario 64 style triple jumps (a normal jump, a bigger one when you jump again on landing, then a somersault), controller support, and peer-to-peer multiplayer using Instagib Duel's menus and lobby code as a reference. No assets: everything generated in code, in a single HTML file.
+Four Claude models and one Qwen model each got the same brief and built their own version: a party obstacle race with googly-eyed monsters, chained triple jumps (a normal jump, a bigger one when you jump again on landing, then a somersault), controller support, and peer-to-peer multiplayer using Instagib Duel's menus and lobby code as a reference. No assets: everything generated in code, in a single HTML file.
 
 [The Wobble Rush page](https://stekhub.github.io/webrtc-games/) lets you pick a version:
 
@@ -183,6 +184,52 @@ The movement follows the forgiveness rules Maddy Thorson described for Celeste: 
 
 ---
 
+## Starblade
+
+**▶ https://stekhub.github.io/webrtc-games/starblade/**
+
+A third-person laser sword duel on a platform above a dying star, for up to 6 players. It is one HTML file, [`starblade/index.html`](starblade/index.html): the arena, the fighters and the sound are all made in code.
+
+### Controls
+
+| Key | Action |
+|---|---|
+| WASD / arrow keys | Move |
+| Mouse | Look |
+| Left mouse button | Attack. Hold to chain. |
+| Right mouse button / Space | Jump. Hold to jump higher. |
+| C / Shift | Crouch. Tap while moving to roll. |
+| Q / mouse wheel / 1, 2, 3 | Change style |
+| Enter | Chat |
+| Esc | Menu |
+
+### Combat
+
+The keys you hold when you attack pick the slash: none or W is overhead, A or D is sideways, W+A or W+D is diagonal down, S+A or S+D is diagonal up.
+
+| Style | Damage per hit | Longest chain | Notes |
+|---|---|---|---|
+| Fast | 15 | 7 | Bounces off a block |
+| Medium | 30 | 5 | Bounces off a block |
+| Strong | 60 (85 overhead) | 3 | Slow, pushes through blocks, cannot repeat the same swing |
+
+- **Blocking** is automatic while you face the attack and are not swinging. It drains your guard. With no guard left the hit breaks through for half damage and staggers you.
+- **Blade locks:** when two swings meet they may lock. Click fast to win. The loser is thrown to the ground.
+- **Kick:** jump again while against an opponent to kick them down. A kick can send them off the platform.
+- **Fast specials:** crouch + W + attack is a lunge. S + attack with an opponent behind you is a back stab.
+- **Medium specials:** W + jump + attack is a flip slash. S + attack with an opponent behind you is a back sweep.
+- **Strong special:** W + jump + attack is a leap strike. It kills in one hit and leaves you wide open.
+- **Any style:** attack at the end of a roll for a roll stab, and attack over a fallen opponent to plunge the blade down.
+- You can also flip off pillars by jumping again in the air next to one.
+
+### Rules
+
+Everyone fights everyone, with respawns. Each kill is a frag; falling off on your own costs one. The first player to the frag limit (10 by default) wins, and the next game starts on its own. Add `?room=name` to the address for a private lobby. Practice mode has 1 to 3 bots.
+
+### How it works
+
+Each player's machine moves its own fighter and judges what its own blade touches. The host is the referee: it checks each claim, decides whether the hit was blocked, and owns health and the score. The blade position is a pure function of the fighter's state, so every machine draws the same swing.
+
 ## How the networking works (all games)
 
 - **Peer-to-peer over WebRTC.** PeerJS's free public server only introduces the players to each other. After that, all game data goes directly between browsers.
@@ -197,7 +244,7 @@ Serve the folder with any static web server, for example:
 python -m http.server 8000
 ```
 
-Then open http://localhost:8000 for the Wobble Rush versions http://localhost:8000/instagib-duel/ for Instagib Duel or http://localhost:8000/moonquiver/ for Moonquiver. Opening the files directly from disk may not work, because browsers restrict modules loaded from `file://` pages.
+Then open http://localhost:8000 for the Wobble Rush versions http://localhost:8000/instagib-duel/ for Instagib Duel http://localhost:8000/moonquiver/ for Moonquiver or http://localhost:8000/starblade/ for Starblade. Opening the files directly from disk may not work, because browsers restrict modules loaded from `file://` pages.
 
 ## Support
 

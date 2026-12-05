@@ -170,7 +170,7 @@ const PALETTE = [0xff5fa2, 0x4cc9f0, 0xffd23f, 0x6fe08a, 0xff8c42, 0xb388ff, 0x2
 const CSS_PAL = PALETTE.map(c => '#' + c.toString(16).padStart(6, '0'));
 const SILLY = ['Blobby', 'Wobbles', 'Noodle', 'Pudding', 'Bonk', 'Jelly', 'Squish', 'Waffle', 'Pickle', 'Boing', 'Mochi', 'Tumble'];
 
-// movement (Mario 64 flavoured): three jump strengths, chained by jumping again right after landing
+// movement: three jump strengths, chained by jumping again right after landing
 const R = 0.45, H = 1.35, STEP_UP = 0.42, STEP = 1 / 120;
 const MOVE = { speed: 8.6, accel: 58, air: 24, gravity: 32, fall: 32, jump: [0, 10.4, 12.9, 16.4], chain: 0.24, buffer: 0.13, coyote: 0.1, dive: 11.8, diveUp: 6 };
 const VOID_Y = -11;

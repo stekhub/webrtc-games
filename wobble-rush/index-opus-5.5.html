@@ -1186,7 +1186,7 @@ function gpBack() {
 function gpFocusReset() { if (gpEl && !document.body.contains(gpEl)) gpEl = null; if (gpEl && gpEl.offsetParent === null) gpSet(null); }
 
 /* =====================================================================
-   Movement. Mario-style chained jumps: land and jump again within a blink for a
+   Movement. Chained jumps: land and jump again within a blink for a
    higher double jump, then a somersaulting triple jump (needs a run-up). Hold the
    button for full height. Dive, wall kick, slide recovery, and obstacles that
    bump blobs into a tumble.
