@@ -1,0 +1,1392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wobble Rush</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { --pk:#ff6fa5; --cy:#4fc3ff; --bg:#0b0a14; --panel:rgba(16,12,30,.9); --line:rgba(79,195,255,.3); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:#f2f0ff; user-select:none;
+    font-family:"Bahnschrift","Segoe UI",system-ui,-apple-system,Roboto,sans-serif; }
+  canvas#game { position:fixed; inset:0; width:100%; height:100%; display:block; }
+
+  #hud { position:fixed; inset:0; pointer-events:none; display:none; }
+  #hud.on { display:block; }
+  #timer { position:absolute; top:12px; left:50%; transform:translateX(-50%) skewX(-6deg); padding:6px 26px; background:var(--panel);
+    border:1px solid var(--line); border-bottom:3px solid var(--pk); font-size:34px; font-weight:800; letter-spacing:.08em; font-variant-numeric:tabular-nums; }
+  #timer.low { color:#ff7a7a; border-bottom-color:#ff7a7a; animation:pulse .5s steps(2) infinite; }
+  @keyframes pulse { 50% { opacity:.55; } }
+  #place { position:absolute; top:64px; left:50%; transform:translateX(-50%); font-size:13px; letter-spacing:.18em; opacity:.85; background:var(--panel); padding:2px 14px; }
+  #feed { position:absolute; right:14px; top:14px; text-align:right; font-size:13px; letter-spacing:.06em; line-height:1.7; }
+  #feed div { background:rgba(16,12,30,.7); padding:1px 8px; margin-bottom:3px; display:inline-block; clear:both; float:right; border-right:2px solid var(--pk); }
+  #msg { position:absolute; left:50%; top:26%; transform:translateX(-50%); font-size:44px; font-weight:900; letter-spacing:.16em; text-align:center; white-space:nowrap;
+    color:#fff; text-shadow:0 0 22px var(--pk), 3px 3px 0 #23233a; opacity:0; transition:opacity .25s; }
+  #msg small { display:block; font-size:14px; font-weight:400; letter-spacing:.16em; opacity:.9; margin-top:6px; text-shadow:0 0 6px #000; }
+  #info { position:absolute; left:14px; top:14px; font-size:11px; letter-spacing:.12em; opacity:.65; }
+  #keys { position:absolute; left:14px; bottom:12px; font-size:11px; opacity:.5; letter-spacing:.05em; }
+  #flash { position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 35%, rgba(255,80,140,.55)); opacity:0; transition:opacity .3s; }
+  #softNote { display:none; position:absolute; left:50%; top:104px; transform:translateX(-50%); font-size:12px; padding:5px 12px; background:var(--panel);
+    border:1px solid rgba(255,200,120,.5); color:#ffc890; white-space:nowrap; }
+  #board { display:none; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); min-width:340px; background:var(--panel); border:1px solid var(--line); padding:16px 20px; }
+  #board.on { display:block; }
+  .rows div { display:flex; justify-content:space-between; gap:30px; padding:5px 2px; border-bottom:1px solid rgba(255,255,255,.08); letter-spacing:.08em; }
+  .rows div span:last-child { font-variant-numeric:tabular-nums; font-weight:700; display:flex; align-items:center; gap:6px; }
+  .dot { display:inline-block; width:10px; height:10px; margin-right:10px; box-shadow:0 0 8px currentColor; background:currentColor; }
+
+  .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:radial-gradient(ellipse at center, rgba(11,10,20,.35), rgba(11,10,20,.88)); }
+  .overlay.on { display:flex; }
+  .panel { width:min(470px,92vw); padding:28px 30px 22px; background:var(--panel); border:1px solid var(--line); text-align:center; user-select:text;
+    clip-path:polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px)); box-shadow:0 0 60px rgba(255,111,165,.18); }
+  h1 { margin:0; font-size:34px; letter-spacing:.14em; white-space:nowrap; font-weight:900; color:#fff; text-shadow:0 0 18px var(--cy), 3px 0 0 var(--pk), -3px 0 0 var(--cy); }
+  h2 { margin:0 0 8px; font-size:28px; letter-spacing:.18em; text-shadow:0 0 14px var(--pk); }
+  .sub { font-size:11px; letter-spacing:.34em; opacity:.6; margin:6px 0 22px; text-transform:uppercase; }
+  button { font:inherit; font-weight:700; letter-spacing:.16em; color:#fff; background:linear-gradient(90deg,rgba(79,195,255,.22),rgba(255,111,165,.22));
+    border:1px solid rgba(79,195,255,.55); padding:12px 18px; cursor:pointer; width:100%; margin-top:10px; text-transform:uppercase; }
+  button:hover { background:linear-gradient(90deg,rgba(79,195,255,.45),rgba(255,111,165,.45)); }
+  button.ghost { background:transparent; border-color:rgba(255,255,255,.18); font-weight:400; opacity:.8; }
+  button:disabled { opacity:.35; cursor:default; }
+  input[type=text], select { font:inherit; color:#fff; background:rgba(0,0,0,.45); border:1px solid var(--line); outline:none; padding:10px; width:100%; text-align:center; letter-spacing:.14em; }
+  input[type=text]:focus { border-color:var(--pk); }
+  .status { min-height:18px; margin-top:14px; font-size:13px; opacity:.85; }
+  .support { margin-top:20px; padding:12px 10px 14px; border:1px solid var(--pk); border-radius:3px; background:rgba(255,111,165,.08);
+    box-shadow:0 0 14px rgba(255,111,165,.35), inset 0 0 14px rgba(255,111,165,.15); }
+  .support .sup { font-size:15px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#fff; text-shadow:0 0 10px var(--pk), 0 0 2px #fff; }
+  .support .star { display:inline-block; color:#ffe14d; text-shadow:0 0 10px #ffb800, 0 0 22px #ffb800; }
+  .support a { display:inline-block; margin-top:8px; font-size:17px; font-weight:900; letter-spacing:.12em; color:var(--cy); text-decoration:none;
+    text-shadow:0 0 8px var(--cy), 0 0 18px var(--cy); }
+  .support a:hover { color:#fff; text-shadow:0 0 10px var(--pk), 0 0 24px var(--pk); }
+  .status.err { color:#ff8a70; }
+  .hint { font-size:12px; opacity:.62; line-height:1.7; margin-top:12px; }
+  .view { display:none; } .view.on { display:block; }
+  label.f { display:flex; align-items:center; gap:10px; font-size:11px; letter-spacing:.14em; opacity:.85; margin-top:12px; justify-content:center; text-transform:uppercase; }
+  label.f input[type=range] { flex:1; max-width:200px; } label.f select { width:auto; padding:6px 10px; }
+  #plist, #pauseRows { text-align:left; margin:12px 0 4px; }
+  button.tiny { width:auto; margin:0; padding:3px 8px; font-size:10px; letter-spacing:.1em; background:transparent; border:1px solid var(--line); color:inherit; opacity:.8; }
+  button.tiny:hover { opacity:1; border-color:var(--cy); } button.tiny.kick:hover { border-color:#ff5a5a; color:#ff8a70; }
+  #chatLog div.sys { border-left-color:var(--pk); opacity:.85; font-style:italic; }
+  #chat { position:fixed; left:14px; bottom:34px; width:min(420px,60vw); z-index:20; display:none; pointer-events:none; }
+  #chat.on { display:block; }
+  #chatLog div { font-size:13px; line-height:1.5; padding:2px 8px; margin-top:3px; background:rgba(16,12,30,.72); border-left:2px solid var(--cy);
+    width:fit-content; max-width:100%; overflow-wrap:anywhere; transition:opacity .6s; }
+  #chatLog div.old { opacity:0; }
+  #chat.typing #chatLog div.old { opacity:1; }
+  #chatLog b { margin-right:8px; }
+  #chatIn { display:none; margin-top:6px; width:100%; padding:7px 10px; font-size:13px; letter-spacing:.04em; text-transform:none; text-align:left; pointer-events:auto; }
+  #chat.typing #chatIn { display:block; }
+  kbd { border:1px solid var(--line); padding:1px 6px; font-family:inherit; font-size:11px; }
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="flash"></div>
+  <div id="timer">3:00</div>
+  <div id="place"></div>
+  <div id="feed"></div>
+  <div id="msg"></div>
+  <div id="info"></div>
+  <div id="softNote">Limited mouse mode: hold the cursor at a screen edge to keep turning · ESC for menu</div>
+  <div id="board"><h2 style="font-size:18px">STANDINGS</h2><div class="rows" id="boardRows"></div></div>
+  <div id="keys">WASD / stick move · SPACE / Ⓐ jump — press again as you land for a bigger jump, and again for the somersault! · SHIFT / RB dive · TAB scores · ENTER chat · ESC menu</div>
+</div>
+
+<div id="chat"><div id="chatLog"></div><input type="text" id="chatIn" maxlength="120" placeholder="Say something · Enter to send · Esc to cancel" autocomplete="off" spellcheck="false"></div>
+
+<div class="overlay on" id="menu">
+  <div class="panel">
+    <h1>WOBBLE RUSH</h1>
+    <div class="sub">googly race · up to 6 wobblers</div>
+    <div class="view on" id="vMain">
+      <input type="text" id="inName" maxlength="14" placeholder="ENTER WOBBLE NAME" autocomplete="off" spellcheck="false">
+      <button id="bPlay">Race online</button>
+      <button id="bPractice" class="ghost">Practice (offline)</button>
+      <button id="bOptions" class="ghost">Options</button>
+      <div class="support"><div class="sup"><span class="star">★</span> Support me: star my repos <span class="star">★</span></div><a href="https://github.com/stekhub/" target="_blank" rel="noopener noreferrer">github.com/stekhub</a></div>
+    </div>
+    <div class="view" id="vOptions">
+      <label class="f fs"><input type="checkbox" class="chkFull"> Fullscreen</label>
+      <label class="f">Course <select id="selMapOpt" class="selMap"></select></label>
+      <label class="f">Music <select id="selMusic"><option value="on">On</option><option value="off">Off</option></select></label>
+      <button class="ghost" id="bBans">Forget kicked players</button>
+      <button class="ghost" id="bOptBack">Back</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+</div>
+
+<div class="overlay" id="lobby">
+  <div class="panel">
+    <h2 id="lobbyTitle">LOBBY</h2>
+    <div class="rows" id="plist"></div>
+    <label class="f">Course <select id="selMap" class="selMap"></select></label>
+    <label class="f">Time limit <select id="selLimit"><option>120</option><option selected>180</option><option>240</option><option>300</option><option>420</option></select></label>
+    <button id="bStart">Start now</button>
+    <div class="status" id="lobbyStatus"></div>
+    <button class="ghost" id="bLeave">Leave</button>
+  </div>
+</div>
+
+<div class="overlay" id="pause">
+  <div class="panel">
+    <h2>CLICK TO WOBBLE</h2>
+    <div class="hint">Run with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the left stick. Jump with <kbd>Space</kbd> / <kbd>Ⓐ</kbd> — press again the moment you land for a
+      <b>bigger jump</b>, and once more for the <b>somersault</b>. <kbd>Shift</kbd> / <kbd>RB</kbd> dives. Glowing dishes launch you. Checkpoint rings save your progress;
+      the yellow sweepers will smack you off. Reach the finish before the timer runs out!</div>
+    <label class="f">Mouse <input type="range" id="sens" min="0.3" max="4" step="0.05"> <span id="sensV"></span></label>
+    <label class="f fs"><input type="checkbox" class="chkFull"> Fullscreen</label>
+    <div class="rows" id="pauseRows"></div>
+    <button id="bResume">Back to the race</button>
+    <button class="ghost" id="bQuit">Quit to menu</button>
+  </div>
+</div>
+
+<div class="overlay" id="over">
+  <div class="panel">
+    <h2 id="overTitle">ROUND OVER</h2>
+    <div class="rows" id="overRows" style="text-align:left;margin:14px 0"></div>
+    <div class="status" id="overStatus"></div>
+    <button id="bAgain">Race again</button>
+    <button class="ghost" id="bToLobby">Back to lobby</button>
+    <button class="ghost" id="bOverQuit">Quit to menu</button>
+    <div class="support"><div class="sup"><span class="star">★</span> Had fun? Star my repos <span class="star">★</span></div><a href="https://github.com/stekhub/" target="_blank" rel="noopener noreferrer">github.com/stekhub</a></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =====================================================================
+   Config
+   ===================================================================== */
+const MAX_PLAYERS = 6;
+const NET_RATE = 1000 / 20;
+const LOBBY_COUNTDOWN = 12, OVER_SECONDS = 12;
+const JOIN_TIMEOUT = 10000, BAN_HOURS = 24;
+const PEER_PREFIX = 'wobble-rush-v1-';
+const LOBBY_BASE = PEER_PREFIX + 'kq7vzme2t9xwa418';   // shared lobbies: first player in hosts one, everyone after joins it
+const MAX_LOBBIES = 100;
+let lobbyN = 0;
+const lobbyId = () => LOBBY_BASE + '-' + lobbyN;
+const PAL = [0xff6fa5, 0x4fc3ff, 0xffd23f, 0x6ef0a0, 0xb98bff, 0xff9a5c];
+const CSS_PAL = ['#ff6fa5', '#4fc3ff', '#ffd23f', '#6ef0a0', '#b98bff', '#ff9a5c'];
+
+const P_RAD = 0.45, P_H = 1.65, GRAV = 27;
+const JUMPS = [10.4, 13.4, 17.0];   // hop / big jump / somersault
+const MOVE = { speed: 8.6, accel: 60, air: 14, fric: 12 };
+
+const $ = id => document.getElementById(id);
+const V3 = THREE.Vector3;
+
+/* =====================================================================
+   Renderer / scene
+   ===================================================================== */
+const canvas = $('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xbfe3f5, 0.0045);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 900);
+camera.rotation.order = 'YXZ';
+function onResize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', onResize); onResize();
+
+// toon look: 4-step gradient map, everything flat and candy-bright
+const gradTex = (() => { const t = new THREE.DataTexture(new Uint8Array([70, 140, 210, 255]), 4, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const toonCache = new Map();
+function toon(color, o = {}) { const k = color + '|' + (o.map ? o.map.uuid : ''); let m = toonCache.get(k); if (m) return m; m = new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: gradTex }, o)); toonCache.set(k, m); return m; }
+function mixC(a, b, t) { return new THREE.Color(a).lerp(new THREE.Color(b), t).getHex(); }
+
+const hemi = new THREE.HemisphereLight(0xcfeaff, 0xffd9ec, 0.95); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d9, 1.7);
+sun.position.set(26, 42, 18);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 5, far: 130 }); sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun, sun.target);
+
+// bright candy sky with painted clouds and a smiling sun
+const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uTime: { value: 0 } },
+  vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: `
+    varying vec3 vDir; uniform float uTime;
+    float hh(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q, q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+    float nz(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x), mix(hh(i+vec2(0.,1.)),hh(i+vec2(1.,1.)),f.x), f.y); }
+    float fb(vec2 p){ float a=.5,v=0.; for(int i=0;i<4;i++){ v+=a*nz(p); p=p*2.07+7.3; a*=.5; } return v; }
+    void main(){
+      vec3 d = normalize(vDir); float h = d.y;
+      vec3 col = mix(vec3(1.0,.89,.93), vec3(.66,.86,1.0), smoothstep(.0,.25,h));
+      col = mix(col, vec3(.35,.72,1.0), smoothstep(.2,.8,h));
+      vec3 sd = normalize(vec3(.5,.55,-.4)); float s = max(dot(d,sd),0.);
+      col += vec3(1.,.95,.8)*pow(s,60.)*.9 + vec3(1.,.9,.75)*pow(s,8.)*.18;
+      vec2 cuv = d.xz/(abs(h)+.15)*.6 + uTime*vec2(.004,.001);
+      float cl = smoothstep(.52,.75, fb(cuv*1.4 + fb(cuv*.6)*.8));
+      col = mix(col, vec3(1.,1.,1.), cl*.75*smoothstep(.02,.2,h));
+      gl_FragColor = vec4(col,1.0);
+    }`
+}));
+scene.add(sky);
+
+/* =====================================================================
+   Courses: data + builders. All collision is axis-aligned boxes.
+   ===================================================================== */
+let root = scene, solids = [], movers = [], sweepers = [], bumpers = [], pads = [], cps = [];
+const courses = {}; let course = null, buildC = null;
+function defCourse(id, name, def) {
+  const C = { id, name, group: new THREE.Group(), update: () => { }, time: 210, killY: -14, spawns: [], center: [0, 0], camR: 40, camY: 26, faceYaw: null, finishPos: new V3(), finishBox: null };
+  root = C.group; solids = []; movers = []; sweepers = []; bumpers = []; pads = []; cps = [];
+  buildC = C; def(C); buildC = null;
+  C.solids = solids; C.movers = movers; C.sweepers = sweepers; C.bumpers = bumpers; C.pads = pads; C.cps = cps;
+  root = scene; scene.add(C.group); courses[id] = C;
+}
+function plat(x0, y0, z0, x1, y1, z1, color, o = {}) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), toon(color, o.mat || {}));
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = true; m.receiveShadow = true; root.add(m);
+  const r = { min: [x0, y0, z0], max: [x1, y1, z1], belt: o.belt || null }; solids.push(r); return r;
+}
+function moverPlat(cx, cy, cz, w, h, d, color, o) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toon(color)); m.castShadow = m.receiveShadow = true; root.add(m);
+  const rec = { min: [cx - w / 2, cy - h / 2, cz - d / 2], max: [cx + w / 2, cy + h / 2, cz + d / 2], belt: null, mv: { cx, cy, cz, w, h, d, axis: o.axis || 'y', amp: o.amp, spd: o.spd, ph: o.ph || 0, last: 0 }, mesh: m };
+  m.position.set(cx, cy, cz); solids.push(rec); movers.push(rec); return rec;
+}
+function sweeper(x, y, z, o) {
+  const g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
+  const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, o.h + 0.7, 12), toon(0x8a90a8)); pil.position.y = (o.h + 0.7) / 2; pil.castShadow = true; g.add(pil);
+  const knob0 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), toon(0x4fc3ff)); knob0.position.y = o.h + 0.75; g.add(knob0);
+  for (let k = 0; k < 2; k++) {
+    const a = k * Math.PI, ca = Math.cos(a), sa = Math.sin(a);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(o.len, o.h, 0.5), toon(k ? 0xff6fa5 : 0xffd23f));
+    arm.position.set(ca * o.len / 2, o.h / 2 + 0.12, sa * o.len / 2); arm.rotation.y = -a; arm.castShadow = true; g.add(arm);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), toon(0xff9a5c)); knob.position.set(ca * o.len, o.h / 2 + 0.12, sa * o.len); g.add(knob);
+  }
+  const s = { x, y, z, len: o.len, spd: o.spd, h: o.h, ang: Math.random() * 6, grp: g }; sweepers.push(s); return s;
+}
+function bumper(x, y, z, r) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.15, 2.1, 18), toon(0xff8fb3)); m.position.set(x, y + 1.05, z); m.castShadow = true; root.add(m);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(r * 0.92, 14, 10), toon(0xfff3e0)); cap.position.set(x, y + 2.1, z); cap.scale.y = 0.5; root.add(cap);
+  const b = { x, y, z, r, grp: m, sq: 0 }; bumpers.push(b); return b;
+}
+function launchPad(x, y, z, to, T, color = 0x6ef0a0) {
+  const vel = new V3((to[0] - x) / T, (to[1] - y + 0.5 * GRAV * T * T) / T, (to[2] - z) / T);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.5, 0.22, 20), toon(0xffd23f)); base.position.set(x, y + 0.11, z); base.receiveShadow = true; root.add(base);
+  const dish = new THREE.Mesh(new THREE.SphereGeometry(1.05, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), toon(color)); dish.position.set(x, y + 0.2, z); dish.scale.y = 0.4; root.add(dish);
+  pads.push({ x, y, z, r: 1.2, vel, dish, y0: y + 0.2 });
+}
+function bannerTex(text) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d');
+  g.fillStyle = '#ff6fa5'; g.fillRect(0, 0, 1024, 160);
+  g.fillStyle = '#fff'; for (let i = 0; i < 26; i++) if (i % 2) g.fillRect(i * 40, 0, 40, 16);
+  g.font = '900 92px "Arial Black",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 14; g.strokeStyle = '#23233a'; g.strokeText(text, 512, 88); g.fillText(text, 512, 88);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const CHECK = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#23233a' : '#fff'; g.fillRect(x * 32, y * 32, 32, 32); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return t;
+})();
+function finishAt(x, y, z, w, d, text) {
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.12, d), toon(0xffffff, { map: CHECK })); top.position.set(x, y + 0.06, z); top.receiveShadow = true; root.add(top);
+  for (const s of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 5.4, 10), toon(0x8a90a8)); p.position.set(x + s * w / 2, y + 2.7, z); p.castShadow = true; root.add(p);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), toon(0xffd23f)); ball.position.set(x + s * w / 2, y + 5.5, z); root.add(ball);
+  }
+  const bn = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.16), new THREE.MeshBasicMaterial({ map: bannerTex(text), side: THREE.DoubleSide })); bn.position.set(x, y + 4.6, z); root.add(bn);
+  buildC.finishPos.set(x, y, z); buildC.finishBox = { min: [x - w / 2, y, z - d / 2], max: [x + w / 2, y + 4, z + d / 2] };
+}
+function cpRing(x, y, z) {
+  const r = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 8, 28), toon(0x4fc3ff)); r.rotation.x = Math.PI / 2; r.position.set(x, y + 0.1, z); root.add(r);
+  cps.push({ x, y, z, mesh: r });
+}
+function cloudPuff(x, y, z, s) {
+  const g = new THREE.Group(); const m = toon(0xffffff);
+  for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(s * (0.6 + Math.random() * 0.5), 12, 9), m); b.position.set((Math.random() - .5) * s * 2.2, (Math.random() - .5) * s * 0.5, (Math.random() - .5) * s * 1.4); g.add(b); }
+  g.position.set(x, y, z); root.add(g); return g;
+}
+
+/* ---- course 1: Candy Circuit — a long sunny run east ---- */
+defCourse('circuit', 'Candy Circuit', C => {
+  C.time = 210; C.killY = -14; C.center = [48, 0]; C.camR = 62; C.camY = 30; C.faceYaw = -Math.PI / 2;
+  plat(-9, -1, -9, 9, 0, 9, 0x8ee3f5);
+  for (const [cx, cz] of [[-9, -9], [-9, 9], [9, -9], [9, 9]]) {
+    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 3.4, 10), toon(0xff8fb3)); p.position.set(cx, 1.7, cz); p.castShadow = true; root.add(p);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 9), toon(0xffd23f)); b.position.set(cx, 3.7, cz); root.add(b);
+  }
+  plat(10.8, -0.5, -1.7, 13.6, 0.35, 1.7, 0xffb3d9);
+  plat(15.2, -0.4, -3.5, 18.0, 0.55, -0.7, 0xffb3d9);
+  plat(19.6, -0.3, -0.5, 22.4, 0.45, 2.3, 0xffb3d9);
+  plat(27, -1, -8, 43, 0, 8, 0x9df5c0);
+  bumper(30.5, 0, -3.5, 0.9); bumper(30.5, 0, 3.5, 0.9); bumper(34.5, 0, 0, 1.0); bumper(38.5, 0, -3.5, 0.9); bumper(38.5, 0, 3.5, 0.9);
+  sweeper(32.5, 0, 0, { len: 4.2, spd: 1.7, h: 0.9 });
+  sweeper(37, 0, 0, { len: 4.2, spd: -2.0, h: 0.9 });
+  cpRing(28.6, 0, 0);
+  plat(44, -1, -1.8, 54, 0, 1.8, 0xffe08a, { belt: [-3.2, 0] });
+  plat(55, -1, -2.6, 58.5, 0, 2.6, 0xffb3d9);
+  cpRing(56.6, 0, 0);
+  moverPlat(61.5, -0.25, 0, 2.8, 0.5, 2.8, 0xb98bff, { axis: 'z', amp: 3.2, spd: 1.2, ph: 0 });
+  moverPlat(65.5, -0.25, 0, 2.8, 0.5, 2.8, 0xb98bff, { axis: 'z', amp: 3.2, spd: 1.5, ph: 2.1 });
+  moverPlat(69.5, -0.25, 0, 2.8, 0.5, 2.8, 0xb98bff, { axis: 'z', amp: 3.2, spd: 1.0, ph: 4.2 });
+  plat(72, -1, -3, 76, 0, 3, 0x9df5c0);
+  cpRing(74, 0, 0);
+  plat(78, -1, -2, 81, 3, 2, 0xb98bff);
+  launchPad(77, 0, 0, [79.5, 3.0, 0], 1.0);
+  plat(82, -1, -2, 85, 4.6, 2, 0xb98bff);
+  launchPad(80.2, 3, 0, [83.4, 4.6, 0], 0.95, 0x4fc3ff);
+  plat(86.5, -1, -2, 89.5, 3.6, 2, 0xb98bff);
+  launchPad(84.4, 4.6, 0, [88, 3.6, 0], 1.0, 0xffd23f);
+  cpRing(88, 3.6, 0);
+  plat(91.4, 3.8, -1.4, 93.8, 4.9, 1.4, 0xffe08a);
+  plat(93.9, 5.1, 1.0, 96.3, 6.2, 3.8, 0xffe08a);
+  plat(96.4, 6.4, -1.6, 98.8, 7.5, 1.2, 0xffe08a);
+  plat(99, -1, -4.5, 108, 9, 4.5, 0xffd23f);
+  sweeper(103.5, 9, 0, { len: 3.4, spd: 1.9, h: 0.9 });
+  finishAt(105.5, 9, 0, 5, 6, 'FINISH!');
+  C.spawns = [[-6, 0.01, -6], [-6, 0.01, 6], [6, 0.01, -6], [6, 0.01, 6], [0, 0.01, -7], [0, 0.01, 7]];
+  for (let i = 0; i < 12; i++) cloudPuff(-10 + Math.random() * 130, 14 + Math.random() * 18, -30 + Math.random() * 60, 2 + Math.random() * 2.5);
+  C.update = (t, dt) => { for (const s of C.sweepers) { s.ang += s.spd * dt; s.grp.rotation.y = -s.ang; } };
+});
+
+/* ---- course 2: Tumble Tower — a spiral climb ---- */
+defCourse('tower', 'Tumble Tower', C => {
+  C.time = 260; C.killY = -12; C.center = [0, 0]; C.camR = 30; C.camY = 22;
+  plat(-8, -1, -8, 8, 0, 8, 0x8ee3f5);
+  plat(-1.6, -1, -1.6, 1.6, 30, 1.6, 0xffb3d9);
+  bumper(6.5, 0, 6.5, 0.8); bumper(-6.5, 0, -6.5, 0.8);
+  const K = 18, pos = k => { const a = k * 0.7 + 0.4; return [Math.cos(a) * 5.2, 1.2 + k * 1.35, Math.sin(a) * 5.2]; };
+  for (let k = 0; k < K; k++) {
+    const [cx, top, cz] = pos(k), hw = k === K - 1 ? 3 : 1.7;
+    plat(cx - hw, top - 0.5, cz - hw, cx + hw, top, cz + hw, k % 2 ? 0x9df5c0 : 0xffe08a);
+  }
+  { const [x, y, z] = pos(4); sweeper(x, y + 0.02, z, { len: 4.0, spd: 2.3, h: 0.85 }); }
+  { const [x, y, z] = pos(9); sweeper(x, y + 0.02, z, { len: 4.4, spd: -2.7, h: 0.85 }); }
+  { const [x, y, z] = pos(14); sweeper(x, y + 0.02, z, { len: 4.0, spd: 2.1, h: 0.85 }); }
+  moverPlat(9.2, 8, 0, 2.4, 0.5, 2.4, 0xb98bff, { axis: 'y', amp: 2.4, spd: 0.8, ph: 0 });
+  moverPlat(-9.2, 16, 0, 2.4, 0.5, 2.4, 0xb98bff, { axis: 'y', amp: 2.4, spd: 0.8, ph: 2 });
+  { const a = pos(3), b = pos(6); launchPad(a[0], a[1], a[2], [b[0], b[1], b[2]], 1.15); }
+  { const a = pos(9), b = pos(12); launchPad(a[0], a[1], a[2], [b[0], b[1], b[2]], 1.15, 0x4fc3ff); }
+  { const [x, y, z] = pos(6); cpRing(x, y, z); }
+  { const [x, y, z] = pos(12); cpRing(x, y, z); }
+  { const [x, y, z] = pos(K - 1); finishAt(x, y, z, 5.5, 5.5, 'TOP!'); }
+  C.spawns = [[-5, 0.01, -5], [-5, 0.01, 5], [5, 0.01, -5], [5, 0.01, 5], [0, 0.01, -6.5], [0, 0.01, 6.5]];
+  for (let i = 0; i < 10; i++) cloudPuff(-24 + Math.random() * 48, 6 + Math.random() * 30, -24 + Math.random() * 48, 2 + Math.random() * 2.5);
+  C.update = (t, dt) => { for (const s of C.sweepers) { s.ang += s.spd * dt; s.grp.rotation.y = -s.ang; } };
+});
+
+function showCourse(id) {
+  const C = courses[id] || courses.circuit; if (C === course) { for (const k in courses) courses[k].group.visible = courses[k] === C; return; }
+  course = C;
+  for (const k in courses) courses[k].group.visible = courses[k] === C;
+  solids = C.solids; movers = C.movers; sweepers = C.sweepers; bumpers = C.bumpers; pads = C.pads; cps = C.cps;
+}
+let mapId = localStorage.getItem('wr-map') === 'tower' ? 'tower' : 'circuit';
+showCourse(mapId);
+
+function updateMovers(t, dt) {
+  for (const r of movers) {
+    const m = r.mv, off = Math.sin(t * m.spd + m.ph) * m.amp;
+    const d = off - m.last; m.last = off;
+    const hw = m.w / 2, hh = m.h / 2, hd = m.d / 2;
+    let cx = m.cx, cy = m.cy, cz = m.cz;
+    if (m.axis === 'x') cx += off; else if (m.axis === 'y') cy += off; else cz += off;
+    r.min = [cx - hw, cy - hh, cz - hd]; r.max = [cx + hw, cy + hh, cz + hd];
+    r.mesh.position.set(cx, cy, cz);
+    if (me.groundRec === r && me.onGround) {
+      if (m.axis === 'x') me.pos.x += d; else if (m.axis === 'y') me.pos.y += d; else me.pos.z += d;
+    }
+  }
+}
+
+/* =====================================================================
+   Googly-eyed monster characters (procedural)
+   ===================================================================== */
+function nameSprite(name, css) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64; const g = c.getContext('2d');
+  g.font = '700 34px "Bahnschrift","Segoe UI",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = css; g.shadowBlur = 10; g.fillStyle = css; g.fillText(name, 128, 34); g.shadowBlur = 0; g.fillStyle = '#fff'; g.globalAlpha = 0.85; g.fillText(name, 128, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false })); s.scale.set(1.2, 0.3, 1); s.position.y = 2.15; return s;
+}
+function makeMonster(color, name, css) {
+  const g = new THREE.Group(); const body = new THREE.Group(); g.add(body);
+  const mat = toon(color);
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.55, 26, 20), mat); torso.position.y = 0.78; torso.scale.set(1, 0.94, 0.92); torso.castShadow = true; body.add(torso);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.4, 18, 14), toon(mixC(color, 0xfff6e8, 0.75))); belly.position.set(0, 0.62, -0.26); belly.scale.set(0.85, 0.95, 0.5); body.add(belly);
+  const eyeW = new THREE.MeshBasicMaterial({ color: 0xffffff }), pupilM = new THREE.MeshBasicMaterial({ color: 0x20202e });
+  const pupils = [];
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Group(); eye.position.set(sx * 0.21, 1.06, -0.4); body.add(eye);
+    eye.add(new THREE.Mesh(new THREE.SphereGeometry(0.185, 18, 14), eyeW));
+    const pg = new THREE.Group(); eye.add(pg);
+    const p = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), pupilM); p.position.z = -0.135; pg.add(p);
+    const gl = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); gl.position.set(0.032, 0.04, -0.19); pg.add(gl);
+    pupils.push({ grp: pg, x: 0, y: 0 });
+  }
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, 8, 14, Math.PI), new THREE.MeshBasicMaterial({ color: 0x23233a }));
+  smile.position.set(0, 0.82, -0.5); smile.rotation.z = Math.PI; body.add(smile);
+  for (const sx of [-1, 1]) { const ch = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), toon(mixC(color, 0xff5a8a, 0.6))); ch.position.set(sx * 0.42, 0.78, -0.34); ch.scale.set(1, 0.7, 0.5); body.add(ch); }
+  const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.032, 0.3, 8), mat); ant.position.set(0, 1.42, 0); body.add(ant);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.5) })); ball.position.y = 1.58; body.add(ball);
+  const arms = [], legs = [];
+  for (const sx of [-1, 1]) {
+    const sh = new THREE.Group(); sh.position.set(sx * 0.52, 0.9, 0); body.add(sh);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.26, 4, 10), mat); arm.position.y = -0.17; sh.add(arm);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), toon(mixC(color, 0xfff6e8, 0.4))); hand.position.y = -0.36; sh.add(hand);
+    arms.push(sh);
+  }
+  for (const sx of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(sx * 0.22, 0.36, 0); body.add(hip);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.12, 4, 10), mat); leg.position.y = -0.12; hip.add(leg);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), toon(0xfff3e0)); foot.scale.set(1, 0.55, 1.35); foot.position.set(0, -0.28, -0.05); foot.castShadow = true; hip.add(foot);
+    legs.push(hip);
+  }
+  if (name) g.add(nameSprite(name, css));
+  g.visible = false; scene.add(g);
+  return { root: g, body, pupils, arms, legs, ball, wob: { x: 0, y: 0, vx: 0, vy: 0 } };
+}
+function animateMonster(m, o, dt) {
+  const amp = Math.min(1, o.speed / 7), air = o.grounded ? 0 : 1;
+  m.legs[0].rotation.x = Math.sin(o.phase) * 0.95 * amp * (1 - air) + air * 0.7;
+  m.legs[1].rotation.x = -Math.sin(o.phase) * 0.95 * amp * (1 - air) + air * 0.5;
+  m.arms[0].rotation.x = -Math.sin(o.phase) * 0.8 * amp * (1 - air) - air * 2.2;
+  m.arms[1].rotation.x = Math.sin(o.phase) * 0.8 * amp * (1 - air) - air * 2.2;
+  m.arms[0].rotation.z = air * 0.9; m.arms[1].rotation.z = -air * 0.9;
+  m.body.position.y = Math.abs(Math.sin(o.phase)) * 0.11 * amp + (o.happy ? Math.abs(Math.sin(o.t * 8)) * 0.25 : 0);
+  const sq = o.squash || 0;
+  m.body.scale.set(1 + sq * 0.3, 1 - sq * 0.35, 1 + sq * 0.3);
+  m.body.rotation.x = -(o.spin || 0);
+  // googly pupils: spring toward the look direction, plus wobble impulses from landings and hits
+  const w = m.wob; w.vx += (-w.x * 60 - w.vx * 7) * dt; w.vy += (-w.y * 60 - w.vy * 7) * dt; w.x += w.vx * dt; w.y += w.vy * dt;
+  const lx = Math.max(-0.05, Math.min(0.05, (o.lookX || 0) * 0.05)) + Math.max(-0.08, Math.min(0.08, w.x));
+  const ly = Math.max(-0.05, Math.min(0.05, (o.lookY || 0) * 0.04)) + Math.max(-0.08, Math.min(0.08, w.y));
+  for (const p of m.pupils) { p.x += (lx - p.x) * Math.min(1, dt * 14); p.y += (ly - p.y) * Math.min(1, dt * 14); p.grp.position.set(p.x, p.y, 0); }
+}
+function wobbleHit(m, k) { m.wob.vx += (Math.random() - .5) * 6 * k; m.wob.vy += (Math.random() - .5) * 6 * k - 2 * k; }
+
+/* =====================================================================
+   Effects
+   ===================================================================== */
+const effects = [];
+const shardGeo = new THREE.BoxGeometry(0.12, 0.12, 0.12);
+const puffGeo = new THREE.SphereGeometry(0.16, 8, 6);
+function dust(pos, color = 0xffffff, n = 7, up = 3) {
+  const parts = []; const mat = new THREE.MeshBasicMaterial({ color, transparent: true });
+  for (let i = 0; i < n; i++) { const m = new THREE.Mesh(puffGeo, mat); m.position.copy(pos); m.position.y += 0.1; scene.add(m); parts.push({ m, v: new V3((Math.random() - .5) * 5, Math.random() * up + 1, (Math.random() - .5) * 5) }); }
+  effects.push({ life: 0.55, max: 0.55, tick(k, dt) { for (const p of parts) { p.v.y -= 9 * dt; p.m.position.addScaledVector(p.v, dt); p.m.scale.setScalar(Math.max(0.01, k)); } mat.opacity = k; }, dispose() { parts.forEach(p => scene.remove(p.m)); mat.dispose(); } });
+}
+function confetti(pos, n = 50) {
+  const parts = []; const cols = [0xff6fa5, 0x4fc3ff, 0xffd23f, 0x6ef0a0, 0xb98bff, 0xff9a5c];
+  for (let i = 0; i < n; i++) {
+    const mat = new THREE.MeshBasicMaterial({ color: cols[i % 6], transparent: true });
+    const m = new THREE.Mesh(shardGeo, mat); m.position.copy(pos).add(new V3((Math.random() - .5) * 2, Math.random() * 2, (Math.random() - .5) * 2)); scene.add(m);
+    parts.push({ m, mat, v: new V3((Math.random() - .5) * 7, 4 + Math.random() * 7, (Math.random() - .5) * 7), s: new V3(Math.random() * 9, Math.random() * 9, Math.random() * 9) });
+  }
+  effects.push({ life: 2.6, max: 2.6, tick(k, dt) { for (const p of parts) { p.v.y -= 7 * dt; p.m.position.addScaledVector(p.v, dt); p.m.rotation.x += p.s.x * dt; p.m.rotation.y += p.s.y * dt; p.mat.opacity = Math.min(1, k * 3); } }, dispose() { parts.forEach(p => { scene.remove(p.m); p.mat.dispose(); }); } });
+}
+function ringFx(pos, color) {
+  const mat = new THREE.MeshBasicMaterial({ color, transparent: true, side: THREE.DoubleSide });
+  const r = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.07, 8, 26), mat); r.rotation.x = Math.PI / 2; r.position.copy(pos); r.position.y += 0.15; scene.add(r);
+  effects.push({ life: 0.5, max: 0.5, tick(k) { r.scale.setScalar(1 + (1 - k) * 2.5); mat.opacity = k; }, dispose() { scene.remove(r); r.geometry.dispose(); mat.dispose(); } });
+}
+
+/* =====================================================================
+   Audio: an upbeat 140 BPM tune + sfx, all synthesized
+   ===================================================================== */
+let ac = null;
+function audioInit() { if (!ac) { try { ac = new AudioContext(); music.init(); } catch { } } if (ac && ac.state === 'suspended') ac.resume(); }
+function tone(type, f0, f1, dur, vol, when = 0) {
+  if (!ac) return; const t = ac.currentTime + when;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+function nzSfx(dur, vol, freq) {
+  if (!ac) return; const t = ac.currentTime;
+  const len = ac.sampleRate * dur, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = ac.createBufferSource(); s.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = freq;
+  const g = ac.createGain(); g.gain.value = vol;
+  s.connect(f).connect(g).connect(ac.destination); s.start(t);
+}
+const sfx = {
+  chat: () => tone('sine', 1320, 1320, 0.07, 0.05),
+  boing: t => { tone('sine', 150 + t * 90, 480 + t * 260, 0.22, 0.16); tone('triangle', 300 + t * 180, 900 + t * 400, 0.16, 0.06); },
+  land: v => { nzSfx(0.12, 0.12 * v, 500); tone('sine', 100, 55, 0.12, 0.1 * v); },
+  pad: () => { tone('sine', 160, 1200, 0.4, 0.16); tone('triangle', 80, 500, 0.3, 0.08); },
+  bump: () => { tone('square', 220, 90, 0.14, 0.1); nzSfx(0.08, 0.08, 900); },
+  hit: () => { tone('sawtooth', 400, 60, 0.3, 0.16); nzSfx(0.15, 0.12, 1400); },
+  cp: () => { tone('triangle', 660, 660, 0.09, 0.14); tone('triangle', 990, 990, 0.14, 0.14, 0.09); },
+  fin: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.24, 0.16, i * 0.12)),
+  elim: () => [392, 330, 262, 196].forEach((f, i) => tone('sawtooth', f, f * 0.9, 0.28, 0.1, i * 0.15)),
+  tick: () => tone('square', 1100, 1100, 0.05, 0.06),
+  dive: () => tone('sine', 700, 150, 0.25, 0.08),
+};
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+let musicTrack = localStorage.getItem('wr-music') !== 'off' ? 'on' : 'off';
+const music = (() => {
+  let next = 0, step = 0, S16, master = null, leadBus = null, noiseBuf = null;
+  const BPM = 140;
+  const PROG = [0, 7, 9, 5, 0, 7, 5, 7, 9, 5, 0, 7, 9, 5, 7, 0];   // C G Am F · C G F G · Am F C G · Am F G C
+  const MEL = [
+    [76, 79, 84, 79, 81, 79, 76, 72], [74, 79, 83, 79, 86, 83, 79, 74],
+    [81, 84, 88, 84, 81, 79, 76, 72], [77, 81, 84, 81, 77, 74, 72, 77],
+    [76, 79, 84, 79, 81, 84, 86, 84], [79, 83, 86, 83, 81, 79, 76, 74],
+    [77, 81, 84, 86, 88, 86, 84, 81], [79, 0, 74, 0, 72, 74, 76, 79],
+    [0, 0, 81, 0, 84, 0, 81, 79], [0, 0, 77, 0, 81, 0, 84, 81],
+    [0, 0, 76, 0, 79, 0, 84, 0], [74, 0, 79, 0, 83, 0, 86, 0],
+    [81, 84, 81, 79, 76, 79, 81, 0], [77, 81, 84, 81, 77, 81, 84, 86],
+    [86, 83, 79, 83, 86, 88, 91, 0], [84, 0, 81, 0, 79, 76, 72, 0]];
+  function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+  function noiseSrc(t, dur) { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.start(t, Math.random(), dur + 0.02); return s; }
+  function kick(t, v) { const g = ac.createGain(); g.connect(master); env(g, t, 0.002, v, 0.24); const o = ac.createOscillator(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.1); o.connect(g); o.start(t); o.stop(t + 0.3); }
+  function snare(t, v) { const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.7; f.connect(g).connect(master); env(g, t, 0.001, v, 0.14); noiseSrc(t, 0.2).connect(f); }
+  function hat(t, v, open) { const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 8000; f.connect(g).connect(master); env(g, t, 0.001, v, open ? 0.12 : 0.03); noiseSrc(t, open ? 0.16 : 0.05).connect(f); }
+  function bass(t, m, v, len) { const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; f.connect(g).connect(master); env(g, t, 0.004, v, len); const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = mtof(m); o.connect(f); o.start(t); o.stop(t + len + 0.1); }
+  function stab(t, ms, v) { for (const m of ms) { const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; f.connect(g).connect(master); env(g, t, 0.003, v, 0.1); const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = mtof(m); o.connect(f); o.start(t); o.stop(t + 0.16); } }
+  function lead(t, m, v, len) { const g = ac.createGain(); g.connect(leadBus); env(g, t, 0.008, v, len); for (const d of [-6, 6]) { const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = mtof(m); o.detune.value = d; o.connect(g); o.start(t); o.stop(t + len + 0.1); } }
+  function bar(i, t) {
+    const s = i % 16, bi = Math.floor(i / 16) % 16, semi = PROG[bi], fifth = semi + 7;
+    if (s === 0 || s === 8) kick(t, 0.8); if (s === 14 && bi % 4 === 3) kick(t, 0.5);
+    if (s === 4 || s === 12) snare(t, 0.4);
+    if (bi === 15 && s >= 12) snare(t, 0.15 + (s - 12) * 0.09);
+    hat(t, s % 4 === 2 ? 0.09 : 0.045, s % 4 === 2 && bi >= 8);
+    if (s === 0 || s === 8) bass(t, 48 + semi, 0.3, S16 * 1.6);
+    if (s === 4 || s === 12) bass(t, 48 + fifth, 0.24, S16 * 1.4);
+    if (s % 4 === 2) { const third = semi === 9 ? 3 : 4; stab(t, [60 + semi + third, 67 + semi], 0.09); }
+    if (s % 2 === 0) { const n = MEL[bi][(s / 2) % 8]; if (n) lead(t, n, 0.075, S16 * 1.7); }
+  }
+  function tick() {
+    if (!ac || musicTrack === 'off' || ac.state !== 'running') return;
+    if (next < ac.currentTime) next = ac.currentTime + 0.05;
+    while (next < ac.currentTime + 0.18) { bar(step, next); next += S16; step++; }
+  }
+  function init() {
+    const len = ac.sampleRate, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    noiseBuf = buf;
+    master = ac.createGain(); master.gain.value = 0.16; master.connect(ac.destination);
+    leadBus = ac.createGain(); const dl = ac.createDelay(0.5); dl.delayTime.value = 0.21; const fb = ac.createGain(); fb.gain.value = 0.3;
+    leadBus.connect(master); leadBus.connect(dl); dl.connect(fb).connect(dl); dl.connect(master);
+    S16 = 60 / BPM / 4; next = 0; setInterval(tick, 30);
+  }
+  return { init };
+})();
+function setMusic(v) { musicTrack = v; localStorage.setItem('wr-music', v); }
+
+/* =====================================================================
+   Game state
+   ===================================================================== */
+let appState = 'menu', role = null, myId = 0, myName = localStorage.getItem('wr-name') || '';
+let timeLimit = 180, startAt = 0, guestTl = null;
+const players = new Map();
+const isAuth = () => role === 'host' || role === 'solo';
+const me = { pos: new V3(), vel: new V3(), yaw: 0, camYaw: 0, camPitch: -0.25, onGround: false, groundRec: null, tier: 0, jumpBuf: 0, spin: false, spinT: 0, squash: 0, diving: false, cp: -1, finT: null, model: null, phase: 0, stepOff: 0 };
+const myRec = () => players.get(myId);
+const cleanName = n => (String(n || '').replace(/[^\w \-\.]/g, '').trim().slice(0, 14) || 'WOBBLER').toUpperCase();
+function addPlayer(id, name) {
+  const ci = id % PAL.length;
+  const p = { id, name, ci, color: PAL[ci], css: CSS_PAL[ci], finT: null, pos: new V3(0, -200, 0), prev: new V3(0, -200, 0), vel: new V3(), yaw: 0, speed: 0, seen: false, snaps: [], lastSnap: 0, last: null, model: null, phase: Math.random() * 6, conn: null, lastHeard: performance.now(), ip: null };
+  players.set(id, p); return p;
+}
+function removePlayer(id) { const p = players.get(id); if (!p) return; if (p.model) scene.remove(p.model.root); players.delete(id); }
+function clearPlayers() { for (const id of [...players.keys()]) removePlayer(id); }
+function ensureModel(p) { if (!p.model && p.id !== myId) p.model = makeMonster(p.color, p.name, p.css); }
+const roster = () => [...players.values()].map(p => ({ id: p.id, name: p.name, finT: p.finT }));
+function syncRoster(list) {
+  const ids = new Set();
+  for (const r of list) {
+    if (!Number.isInteger(r.id) || r.id < 0 || r.id > 63) continue; ids.add(r.id);
+    let p = players.get(r.id); if (!p) p = addPlayer(r.id, cleanName(r.name));
+    if (r.id !== myId) p.finT = Number.isFinite(r.finT) ? r.finT : null;
+  }
+  for (const id of [...players.keys()]) if (!ids.has(id)) removePlayer(id);
+}
+
+/* =====================================================================
+   Input: keyboard + mouse (pointer lock) and gamepad
+   ===================================================================== */
+const keys = {};
+let jumpEdge = false, diveEdge = false, padConnected = false;
+const KEY_ALIAS = { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD' };
+let sens = parseFloat(localStorage.getItem('wr-sens') || '1');
+const locked = () => document.pointerLockElement === canvas;
+let softCapture = false;
+const mouse = { x: 0.5, y: 0.5 };
+const captured = () => locked() || softCapture;
+function clearInput() { for (const k in keys) keys[k] = false; $('board').classList.remove('on'); }
+function setSoftCapture(on) { softCapture = on; canvas.style.cursor = on ? 'none' : ''; if (!on) clearInput(); updateOverlays(); }
+function releaseMouse() { if (locked()) document.exitPointerLock(); if (softCapture) setSoftCapture(false); }
+addEventListener('keydown', e => {
+  if (document.activeElement === $('chatIn')) return;
+  if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !e.repeat && chatAllowed()) { e.preventDefault(); openChat(); return; }
+  if (softCapture && e.code === 'Escape') { setSoftCapture(false); return; }
+  if (!captured()) return;
+  const code = KEY_ALIAS[e.code] || e.code;
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'Tab'].includes(code) || e.ctrlKey) e.preventDefault();
+  if (code === 'Tab') { renderBoard($('boardRows')); $('board').classList.add('on'); }
+  if (!e.repeat && code === 'Space') jumpEdge = true;
+  if (!e.repeat && code === 'ShiftLeft') diveEdge = true;
+  keys[code] = true;
+});
+addEventListener('keyup', e => { const code = KEY_ALIAS[e.code] || e.code; keys[code] = false; if (code === 'Tab') $('board').classList.remove('on'); });
+addEventListener('mousemove', e => {
+  mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight;
+  if (!captured()) return;
+  me.camYaw -= e.movementX * 0.0024 * sens;
+  me.camPitch = Math.max(-1.25, Math.min(0.55, me.camPitch - e.movementY * 0.0024 * sens));
+});
+canvas.addEventListener('mousedown', () => { if (appState === 'playing' && !captured() && !padConnected) lockPointer(); });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+addEventListener('blur', () => { clearInput(); if (softCapture) setSoftCapture(false); });
+document.addEventListener('pointerlockchange', () => { if (!locked()) clearInput(); updateOverlays(); });
+function lockPointer() { audioInit(); if (!canvas.requestPointerLock) return setSoftCapture(true); try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { if (appState === 'playing' && !locked()) setSoftCapture(true); }); } catch { setSoftCapture(true); } }
+addEventListener('gamepadconnected', () => { padConnected = true; });
+addEventListener('gamepaddisconnected', () => { padConnected = [...(navigator.getGamepads ? navigator.getGamepads() : [])].some(g => g); });
+const padIn = { lx: 0, ly: 0, rx: 0, ry: 0, jump: false, dive: false, start: false, jumpPrev: false, divePrev: false, startPrev: false };
+function pollPad() {
+  padIn.jump = padIn.dive = padIn.start = false; padIn.lx = padIn.ly = padIn.rx = padIn.ry = 0;
+  const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const g of gps) {
+    if (!g || !g.connected) continue; padConnected = true;
+    const dz = v => Math.abs(v) > 0.16 ? v : 0;
+    padIn.lx = dz(g.axes[0] || 0); padIn.ly = dz(g.axes[1] || 0);
+    padIn.rx = dz(g.axes[2] || 0); padIn.ry = dz(g.axes[3] || 0);
+    const b = i => !!(g.buttons[i] && g.buttons[i].pressed);
+    padIn.jump = b(0) && !padIn.jumpPrev; padIn.jumpPrev = b(0);
+    padIn.dive = b(5) && !padIn.divePrev; padIn.divePrev = b(5);
+    padIn.start = b(9) && !padIn.startPrev; padIn.startPrev = b(9);
+    break;
+  }
+}
+
+/* =====================================================================
+   Movement + collision (axis-aligned boxes, auto step-up)
+   ===================================================================== */
+function overlaps(p, b) { return p.x + P_RAD > b.min[0] && p.x - P_RAD < b.max[0] && p.y + P_H > b.min[1] && p.y < b.max[1] && p.z + P_RAD > b.max[2] * 0 + b.min[2] && p.z - P_RAD < b.max[2]; }
+function hitAny(p) { for (const b of solids) if (overlaps(p, b)) return b; return null; }
+function moveH(ax, d) {
+  if (d === 0) return false;
+  const p = me.pos; p.setComponent(ax, p.getComponent(ax) + d);
+  if (!hitAny(p)) return false;
+  if (me.onGround) {
+    const oy = p.y; p.y = oy + 0.55;
+    if (!hitAny(p)) {
+      p.y = oy; let top = oy;
+      for (const b of solids) if (overlaps(p, b)) top = Math.max(top, b.max[1]);
+      p.y = top + 1e-4; me.stepOff -= p.y - oy; return false;
+    }
+    p.y = oy;
+  }
+  for (const b of solids) if (overlaps(p, b)) p.setComponent(ax, d > 0 ? b.min[ax] - P_RAD - 1e-4 : b.max[ax] + P_RAD + 1e-4);
+  return true;
+}
+function moveV(d) {
+  if (d === 0) return null;
+  const p = me.pos; p.y += d; let hit = null;
+  for (const b of solids) if (overlaps(p, b)) { hit = b; p.y = d > 0 ? b.min[1] - P_H - 1e-4 : b.max[1] + 1e-4; }
+  return hit;
+}
+function doJump(t) {
+  me.vel.y = JUMPS[t]; me.onGround = false; me.tier = t; me.diving = false;
+  if (t === 2) {
+    me.spin = true; me.spinT = 0;
+    const sp = Math.hypot(me.vel.x, me.vel.z);
+    if (sp < 9 && sp > 0.01) { const k = 9 / sp; me.vel.x *= k; me.vel.z *= k; }
+  }
+  me.squash = -0.28; sfx.boing(t);
+  if (me.model) wobbleHit(me.model, t === 2 ? 1.4 : 0.6);
+}
+function jumpInput() {
+  const jp = jumpEdge || padIn.jump;
+  jumpEdge = false;
+  me.jumpBuf = Math.max(0, me.jumpBuf - 1 / 60);
+  if (jp) {
+    if (me.onGround && me.finT == null) doJump(0);
+    else if (!me.onGround) me.jumpBuf = 0.4;      // pressed mid-air: chains if we land in time
+  }
+  const dp = diveEdge || padIn.dive;
+  diveEdge = false;
+  if (dp && !me.onGround && !me.diving && me.vel.y < 3) { me.vel.y = -19; me.diving = true; me.spin = false; sfx.dive(); }
+}
+function physStep(dt) {
+  const v = me.vel;
+  let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - padIn.ly;
+  let s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + padIn.lx;
+  const wl0 = Math.hypot(f, s); if (wl0 > 1) { f /= wl0; s /= wl0; }
+  const sy = Math.sin(me.camYaw), cy = Math.cos(me.camYaw);
+  let wx = -sy * f + cy * s, wz = -cy * f - sy * s;
+  const wl = Math.hypot(wx, wz); if (wl > 0) { wx /= wl; wz /= wl; }
+  if (me.onGround) {
+    if (wl === 0) { const sp = Math.hypot(v.x, v.z); if (sp < 0.05) v.x = v.z = 0; else { const k = Math.max(0, sp - sp * MOVE.fric * dt) / sp; v.x *= k; v.z *= k; } }
+    else { const add = MOVE.speed - (v.x * wx + v.z * wz); if (add > 0) { const a = Math.min(MOVE.accel * dt, add); v.x += a * wx; v.z += a * wz; } }
+  } else if (wl > 0) { const add = MOVE.speed - (v.x * wx + v.z * wz); if (add > 0) { const a = Math.min(MOVE.air * dt, add); v.x += a * wx; v.z += a * wz; } }
+  v.y -= GRAV * dt;
+  if (moveH(0, v.x * dt)) v.x = 0;
+  if (moveH(2, v.z * dt)) v.z = 0;
+  const goingDown = v.y < 0, wasAir = !me.onGround;
+  me.onGround = false; me.groundRec = null;
+  const hb = moveV(v.y * dt);
+  if (hb) { if (goingDown) { me.onGround = true; me.groundRec = hb; } v.y = 0; }
+  if (me.onGround) {
+    if (wasAir) {
+      const fall = Math.min(1, Math.max(0.25, -v.y / 16));
+      me.squash = 0.3 * fall + 0.08; sfx.land(fall); if (me.model) wobbleHit(me.model, fall);
+      dust(me.pos, 0xffffff, 5, 2);
+      if (me.jumpBuf > 0 && me.tier < 2 && me.finT == null) { doJump(me.tier + 1); me.jumpBuf = 0; }   // SM64 chain: hop > big jump > somersault
+      else me.tier = 0;
+      me.spin = false; me.diving = false;
+    }
+    if (me.groundRec && me.groundRec.belt) { me.pos.x += me.groundRec.belt[0] * dt; me.pos.z += me.groundRec.belt[1] * dt; }
+  }
+  if (me.pos.y < course.killY) respawn();
+}
+function obstaclePass() {
+  if (me.onGround) for (const p of pads) if (Math.abs(me.pos.y - p.y) < 0.4 && Math.hypot(me.pos.x - p.x, me.pos.z - p.z) < p.r) { me.vel.copy(p.vel); me.onGround = false; me.tier = 0; me.spin = false; sfx.pad(); ringFx(me.pos, 0x6ef0a0); }
+  for (const s of sweepers) {
+    const dx = me.pos.x - s.x, dz = me.pos.z - s.z, dist = Math.hypot(dx, dz);
+    if (dist < 0.6 || dist > s.len + 0.45) continue;
+    if (me.pos.y > s.y + s.h + 0.35 || me.pos.y + P_H < s.y + 0.1) continue;
+    for (let k = 0; k < 2; k++) {
+      const a = s.ang + k * Math.PI, ux = Math.cos(a), uz = Math.sin(a);
+      const t = dx * ux + dz * uz; if (t < 0.3 || t > s.len) continue;
+      const px = dx - ux * t, pz = dz - uz * t;
+      if (Math.hypot(px, pz) < 0.62) {
+        const sg = Math.sign(px * uz - pz * ux) || 1;
+        me.vel.x = -uz * sg * 11; me.vel.z = ux * sg * 11; me.vel.y = 7; me.onGround = false; me.tier = 0; me.spin = false;
+        sfx.hit(); dust(me.pos, 0xffd23f, 9, 4); if (me.model) wobbleHit(me.model, 1.6);
+      }
+    }
+  }
+  for (const b of bumpers) {
+    const dx = me.pos.x - b.x, dz = me.pos.z - b.z, d = Math.hypot(dx, dz);
+    if (d < b.r + P_RAD && d > 0.01 && me.pos.y < b.y + 2.4 && me.pos.y + P_H > b.y) {
+      me.vel.x += dx / d * 10; me.vel.z += dz / d * 10; me.vel.y = Math.max(me.vel.y, 4);
+      b.sq = 1; me.onGround = false; me.tier = 0; sfx.bump(); if (me.model) wobbleHit(me.model, 1.2);
+    }
+  }
+  cps.forEach((c, i) => { if (i > me.cp && Math.hypot(me.pos.x - c.x, me.pos.z - c.z) < 1.8 && Math.abs(me.pos.y - c.y) < 2.6) { me.cp = i; sfx.cp(); ringFx(me.pos, 0x4fc3ff); showMsg('CHECKPOINT', '', 600); } });
+  const fb = course.finishBox;
+  if (fb && me.finT == null && overlaps(me.pos, fb)) localFinish();
+}
+function respawn() {
+  const c = me.cp >= 0 ? cps[me.cp] : null;
+  if (c) me.pos.set(c.x, c.y + 0.2, c.z); else { const s = course.spawns[myId % course.spawns.length]; me.pos.set(s[0], s[1] + 0.01, s[2]); }
+  me.vel.set(0, 0, 0); me.tier = 0; me.spin = false; me.diving = false; me.onGround = false;
+  $('flash').style.opacity = 1; setTimeout(() => $('flash').style.opacity = 0, 250);
+  tone('sine', 500, 100, 0.3, 0.12); if (me.model) wobbleHit(me.model, 2);
+}
+
+/* =====================================================================
+   Match flow
+   ===================================================================== */
+function timeLeft() {
+  if (role === 'guest') return guestTl != null ? guestTl : timeLimit;
+  return Math.max(0, timeLimit - (performance.now() - startAt) / 1000);
+}
+function fmtTime(t) { if (t == null || t < 0) return '—'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); }
+function standings() {
+  const arr = [...players.values()];
+  arr.sort((a, b) => {
+    if (a.finT != null && b.finT != null) return a.finT - b.finT;
+    if (a.finT != null) return -1; if (b.finT != null) return 1;
+    return a.pos.distanceToSquared(course.finishPos) - b.pos.distanceToSquared(course.finishPos);
+  });
+  return arr;
+}
+function placeSuffix(n) { return n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : n + 'th'; }
+function finRows() { return [...players.values()].filter(p => p.finT != null).map(p => [p.id, +p.finT.toFixed(2)]).sort((a, b) => a[1] - b[1]); }
+function localFinish() {
+  me.finT = (performance.now() - startAt) / 1000;
+  const r = myRec(); if (r) r.finT = me.finT;
+  const place = standings().findIndex(p => p.id === myId) + 1;
+  sfx.fin(); confetti(me.pos.clone().add(new V3(0, 2, 0)), 70);
+  showMsg('FINISH!', placeSuffix(place) + ' · ' + fmtTime(me.finT), 2600);
+  feedText(myName + ' finished ' + placeSuffix(place));
+  if (role === 'host') broadcast({ t: 'fin', rows: finRows() });
+  else if (role === 'guest') sendHost({ t: 'fin', time: me.finT });
+  setTimeout(endMatch, 1600);
+}
+function endMatch() {
+  if (appState !== 'playing') return;
+  appState = 'over';
+  const st = standings(), W = st[0];
+  $('overTitle').textContent = W && W.id === myId ? 'YOU WIN!' : (W ? W.name + ' WINS' : 'ROUND OVER');
+  const el = $('overRows'); el.textContent = '';
+  st.forEach((p, i) => {
+    const d = document.createElement('div'), l = document.createElement('span'), r = document.createElement('span');
+    const dot = document.createElement('i'); dot.className = 'dot'; dot.style.color = p.css;
+    l.append(dot, (i + 1) + '. ' + p.name + (p.id === myId ? '  (you)' : ''));
+    r.textContent = p.finT != null ? fmtTime(p.finT) : 'DNF';
+    d.append(l, r); el.append(d);
+  });
+  $('bAgain').style.display = $('bToLobby').style.display = isAuth() ? '' : 'none';
+  overLeft = OVER_SECONDS; if (role === 'host' || role === 'solo') countN = OVER_SECONDS;
+  renderOverStatus();
+  if (W && W.id === myId) confetti(me.pos.clone().add(new V3(0, 3, 0)), 90); else sfx.elim();
+  releaseMouse(); updateOverlays();
+}
+function endRound() {
+  if (role !== 'host') return;
+  const rows = [...players.values()].map(p => [p.id, p.finT != null ? +p.finT.toFixed(2) : -1])
+    .sort((a, b) => (a[1] < 0 ? 1e9 : a[1]) - (b[1] < 0 ? 1e9 : b[1]));
+  broadcast({ t: 'over', rows }); endMatch();
+}
+function startMatch(lateJoin = false) {
+  appState = 'playing';
+  for (const p of players.values()) { p.finT = null; p.snaps = []; p.seen = false; p.pos.set(0, -200, 0); ensureModel(p); }
+  const r = myRec();
+  if (!r.model) r.model = makeMonster(r.color, null, null);
+  startAt = performance.now(); guestTl = null;
+  me.tier = 0; me.spin = false; me.diving = false; me.jumpBuf = 0; me.squash = 0; me.cp = -1; me.finT = null; me.onGround = false; me.groundRec = null;
+  placeAtSpawn(lateJoin ? myId % course.spawns.length : ([...players.keys()].sort((a, b) => a - b).indexOf(myId) * 2) % course.spawns.length);
+  $('feed').textContent = '';
+  updateOverlays();
+  showMsg('GO!!', 'reach the finish before time runs out', 1600);
+  sfx.cp();
+}
+function placeAtSpawn(i) {
+  const s = course.spawns[i % course.spawns.length];
+  me.pos.set(s[0], s[1] + 0.01, s[2]); me.vel.set(0, 0, 0); me.onGround = false; me.tier = 0; me.spin = false; me.cp = -1;
+  me.camYaw = course.faceYaw != null ? course.faceYaw : Math.atan2(s[0], s[2]); me.camPitch = -0.2;
+  camTarget.copy(me.pos).add(new V3(0, 1.55, 0));
+}
+function quitToMenu(text = '', err = false) {
+  closeNet(); clearPlayers();
+  appState = 'menu'; role = null; releaseMouse(); showCourse(mapId);
+  showView('vMain'); setStatus(text, err); updateOverlays();
+}
+
+/* =====================================================================
+   Networking: PeerJS, host as hub (same shape as Instagib Duel)
+   ===================================================================== */
+let peer = null, hostConn = null, netTimer = null, pingTimer = null, joinTimer = null, retryTimer = null, flowTimer = null, netTries = 0;
+let countN = null, overLeft = 0, ping = null, lastHostHeard = 0;
+function sendTo(c, m) { if (c && c.open) { try { c.send(m); } catch { } } }
+function sendHost(m) { sendTo(hostConn, m); }
+function broadcast(m, exceptId = -1) { if (role !== 'host') return; for (const p of players.values()) if (p.conn && p.id !== exceptId) sendTo(p.conn, m); }
+function closeNet() {
+  clearInterval(netTimer); clearInterval(pingTimer); clearInterval(flowTimer); clearTimeout(joinTimer); clearTimeout(retryTimer); countN = null;
+  const p = peer; peer = null; hostConn = null; ping = null;
+  if (p) { try { p.destroy(); } catch { } }
+}
+const myState = () => [+me.pos.x.toFixed(3), +me.pos.y.toFixed(3), +me.pos.z.toFixed(3), +me.yaw.toFixed(3)];
+function playOnline() { netTries = 0; lobbyN = 0; audioInit(); hostGame(); }
+function netRetry(next, why) {
+  closeNet(); clearPlayers(); appState = 'menu'; role = null; showView('vMain'); updateOverlays();
+  if (++netTries > 8) return setStatus('Could not reach the lobby. Check your connection and try again.', true);
+  setStatus(why || 'Finding the lobby…');
+  retryTimer = setTimeout(next, 250 + Math.random() * 900);
+}
+function hostLost(why) {
+  if (appState === 'over' || appState === 'playing' || appState === 'lobby') { netTries = 0; netRetry(hostGame, why + ' Reconnecting…'); }
+  else quitToMenu(why, true);
+}
+function hostGame() {
+  closeNet(); clearPlayers();
+  role = 'host'; myId = 0; showCourse(mapId);
+  setStatus('Finding the lobby…');
+  const p = peer = new Peer(lobbyId());
+  p.on('open', () => {
+    if (peer !== p) return;
+    netTries = 0; addPlayer(0, cleanName(myName)); appState = 'lobby'; renderLobby(); updateOverlays(); setStatus('');
+    flowTimer = setInterval(hostFlow, 1000);
+    pingTimer = setInterval(() => {
+      const now = performance.now();
+      for (const q of [...players.values()]) if (q.conn && now - q.lastHeard > 8000) dropPlayer(q.id);
+    }, 1000);
+  });
+  p.on('connection', c => {
+    if (peer !== p) return;
+    c.on('data', m => { if (peer === p) hostOnData(c, m); });
+    c.on('close', () => { if (peer === p && c._pid != null) dropPlayer(c._pid); });
+    c.on('error', () => { if (peer === p && c._pid != null) dropPlayer(c._pid); });
+  });
+  p.on('error', err => {
+    if (peer !== p) return;
+    if (err.type === 'unavailable-id') return netRetry(joinGame, 'Joining the lobby…');
+    if (appState === 'menu') { closeNet(); setStatus('Network error: ' + (err.type || err.message), true); }
+  });
+  p.on('disconnected', () => { if (peer === p && !p.destroyed) { try { p.reconnect(); } catch { } } });
+}
+function dropPlayer(id) {
+  const q = players.get(id); if (!q || id === myId) return;
+  const c = q.conn; q.conn = null; if (c) { try { c.close(); } catch { } }
+  feedText(q.name + ' left'); removePlayer(id);
+  broadcast({ t: 'roster', roster: roster() }); renderLobby();
+}
+function hostTick() {
+  if (appState !== 'playing') return;
+  const s = [];
+  for (const p of players.values()) {
+    if (p.id === myId) { const r = myRec(); if (r && r.finT == null) s.push([myId, ...myState()]); }
+    else if (p.seen && p.last) s.push([p.id, ...p.last]);
+  }
+  broadcast({ t: 'snap', s, tl: +timeLeft().toFixed(1) });
+}
+function hostOnData(c, m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'hello') {
+    if (c._pid != null || c._hello) return; c._hello = true;
+    const pr = peer; remoteAddr(c).then(ip => { if (peer === pr && role === 'host') admit(c, m, ip); });
+    return;
+  }
+  hostOnMsg(c, m, performance.now());
+}
+function admit(c, m, ip) {
+  if (ip && bans[ip] > Date.now()) { sendTo(c, { t: 'banned' }); setTimeout(() => { try { c.close(); } catch { } }, 300); return; }
+  if (players.size >= MAX_PLAYERS) { sendTo(c, { t: 'full' }); setTimeout(() => { try { c.close(); } catch { } }, 300); return; }
+  let id = 1; while (players.has(id)) id++;
+  const np = addPlayer(id, cleanName(m.name)); np.conn = c; c._pid = id; np.ip = ip;
+  const playing = appState === 'playing'; if (playing) ensureModel(np);
+  sendTo(c, { t: 'welcome', id, roster: roster(), limit: timeLimit, map: course.id, playing });
+  if (appState === 'lobby' && countN !== null) sendTo(c, { t: 'count', n: countN });
+  broadcast({ t: 'roster', roster: roster() }, id); feedText(np.name + ' bounced in'); renderLobby();
+}
+function hostOnMsg(c, m, now) {
+  const p = c._pid != null ? players.get(c._pid) : null; if (!p) return;
+  p.lastHeard = now;
+  switch (m.t) {
+    case 's': {
+      const a = m.s;
+      if (!Array.isArray(a) || a.length !== 4 || !a.every(Number.isFinite)) return;
+      p.last = a; pushSnap(p, { t: now, s: a }, now);
+      break;
+    }
+    case 'fin': {
+      const t = +m.time;
+      if (Number.isFinite(t) && t > 2 && t < timeLimit + 30 && p.finT == null) {
+        p.finT = t; broadcast({ t: 'fin', rows: finRows() });
+        feedText(p.name + ' finished ' + fmtTime(t));
+      }
+      break;
+    }
+    case 'ping': sendTo(c, { t: 'pong', ts: m.ts }); break;
+    case 'chat': {
+      const x = cleanChat(m.x); if (!x || now - (p.chatAt || 0) < 700) return;
+      p.chatAt = now; chatLine(p, x); broadcast({ t: 'chat', id: p.id, x }, p.id); break;
+    }
+  }
+}
+function hostFlow() {
+  if (role === 'host') {
+    if (appState === 'lobby') {
+      if (players.size >= 2) {
+        countN = countN === null ? LOBBY_COUNTDOWN : countN - 1;
+        if (countN <= 0) return hostStart();
+        broadcast({ t: 'count', n: countN }); renderLobby();
+      } else if (countN !== null) { countN = null; broadcast({ t: 'count', n: null }); renderLobby(); }
+    } else if (appState === 'playing') {
+      if (timeLeft() <= 0) return endRound();
+      if ([...players.values()].every(p => p.finT != null)) return endRound();
+    } else if (appState === 'over') {
+      if (--overLeft <= 0) return hostToLobby();
+      countN = overLeft; broadcast({ t: 'count', n: countN }); renderOverStatus();
+    }
+  } else if (role === 'solo') {
+    if (appState === 'playing' && timeLeft() <= 0) endMatch();
+    else if (appState === 'over') {
+      if (--overLeft <= 0) { appState = 'menu'; role = null; showCourse(mapId); showView('vMain'); updateOverlays(); }
+      countN = overLeft; renderOverStatus();
+    }
+  }
+}
+function hostStart(lock = false) {
+  if (!isAuth()) return;
+  countN = null;
+  broadcast({ t: 'start', limit: timeLimit, map: course.id });
+  startMatch(); if (lock) lockPointer();
+}
+function hostToLobby() { if (role !== 'host') return; appState = 'lobby'; countN = null; broadcast({ t: 'lobby' }); renderLobby(); updateOverlays(); }
+
+// kick + address bans (relay addresses are never stored)
+function loadBans() { try { const b = JSON.parse(localStorage.getItem('wr-bans') || '{}'), now = Date.now(); for (const k in b) if (!(b[k] > now)) delete b[k]; return b; } catch { return {}; } }
+let bans = loadBans();
+const saveBans = () => { try { localStorage.setItem('wr-bans', JSON.stringify(bans)); } catch { } };
+async function remoteAddr(c) {
+  try {
+    for (let i = 0; i < 6; i++) {
+      const st = await c.peerConnection.getStats(); let pair = null;
+      st.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId); });
+      if (!pair) st.forEach(r => { if (!pair && r.type === 'candidate-pair' && (r.selected || (r.nominated && r.state === 'succeeded'))) pair = r; });
+      const rc = pair && st.get(pair.remoteCandidateId);
+      if (rc) {
+        if (rc.candidateType === 'relay') return null;
+        let a = rc.address || rc.ip;
+        if (!a) st.forEach(r => { if (!a && r.type === 'remote-candidate' && (r.candidateType === 'srflx' || r.candidateType === 'prflx')) a = r.address || r.ip; });
+        return a ? String(a).slice(0, 80) : null;
+      }
+      await new Promise(r => setTimeout(r, 120));
+    }
+  } catch { }
+  return null;
+}
+function kickPlayer(id, why = 'by the host', ban = true) {
+  const q = players.get(id); if (role !== 'host' || !q || id === myId || q.kicked) return;
+  q.kicked = true;
+  if (ban && q.ip) { bans[q.ip] = Date.now() + BAN_HOURS * 3600e3; saveBans(); }
+  sendTo(q.conn, { t: 'kicked', why });
+  const x = q.name + ' was kicked (' + why + ')'; sysLine(x); broadcast({ t: 'sys', x }, id);
+  setTimeout(() => { if (players.get(id) === q) dropPlayer(id); }, 250);
+}
+
+function joinGame() {
+  closeNet(); clearPlayers();
+  role = 'guest'; setStatus('Joining the lobby…');
+  const p = peer = new Peer();
+  p.on('open', () => {
+    if (peer !== p) return;
+    setStatus('Connecting to host…');
+    const c = hostConn = p.connect(lobbyId(), { reliable: true, serialization: 'json' });
+    c.on('open', () => {
+      if (hostConn !== c) return;
+      netTries = 0; lastHostHeard = performance.now();
+      sendHost({ t: 'hello', name: cleanName(myName) });
+      pingTimer = setInterval(() => {
+        if (appState !== 'menu' && performance.now() - lastHostHeard > 8000) return hostLost('Lost connection to the host.');
+        sendHost({ t: 'ping', ts: performance.now() });
+      }, 1000);
+      netTimer = setInterval(() => { if (appState === 'playing' && myRec() && myRec().finT == null) sendHost({ t: 's', s: myState() }); }, NET_RATE);
+    });
+    c.on('data', m => { if (hostConn === c) guestOnData(m); });
+    c.on('close', () => { if (hostConn === c) hostLost('The host left.'); });
+    c.on('error', () => { if (hostConn === c) hostLost('Connection lost.'); });
+    joinTimer = setTimeout(() => {
+      if (peer !== p || appState !== 'menu') return;
+      if (lobbyN + 1 >= MAX_LOBBIES) { closeNet(); return setStatus('Could not reach any lobby. A direct connection may be blocked by your network.', true); }
+      lobbyN++; netTries = 0; netRetry(hostGame, 'Lobby ' + lobbyN + ' is not answering, trying lobby ' + (lobbyN + 1) + '…');
+    }, JOIN_TIMEOUT);
+  });
+  p.on('error', err => {
+    if (peer !== p) return;
+    if (err.type === 'peer-unavailable') return netRetry(hostGame);
+    if (appState === 'menu') setStatus('Network error: ' + (err.type || err.message), true);
+  });
+}
+function guestOnData(m) {
+  if (!m || typeof m !== 'object') return;
+  const now = lastHostHeard = performance.now();
+  switch (m.t) {
+    case 'full':
+      if (lobbyN + 1 >= MAX_LOBBIES) return quitToMenu('Every lobby is full.', true);
+      lobbyN++; netTries = 0; netRetry(hostGame, 'Lobby ' + lobbyN + ' is full, trying lobby ' + (lobbyN + 1) + '…'); break;
+    case 'welcome':
+      if (!Number.isInteger(m.id) || !Array.isArray(m.roster)) return;
+      clearTimeout(joinTimer); myId = m.id; timeLimit = m.limit | 0 || 180;
+      if (courses[m.map]) { mapId = m.map; showCourse(m.map); }
+      syncRoster(m.roster); setStatus('');
+      if (m.playing) startMatch(true); else { appState = 'lobby'; renderLobby(); updateOverlays(); }
+      break;
+    case 'roster':
+      if (!Array.isArray(m.roster)) return;
+      { const before = new Set(players.keys()); syncRoster(m.roster);
+        for (const p of players.values()) if (!before.has(p.id)) { feedText(p.name + ' bounced in'); ensureModel(p); } }
+      if (Number.isFinite(m.limit)) timeLimit = m.limit;
+      if (courses[m.map] && appState === 'lobby') { mapId = m.map; showCourse(m.map); }
+      renderLobby(); break;
+    case 'start':
+      if (Number.isFinite(m.limit)) timeLimit = m.limit;
+      if (courses[m.map]) { mapId = m.map; showCourse(m.map); }
+      if (players.has(myId)) startMatch(); break;
+    case 'lobby': appState = 'lobby'; countN = null; releaseMouse(); renderLobby(); updateOverlays(); break;
+    case 'snap':
+      if (!Array.isArray(m.s)) return;
+      if (Number.isFinite(m.tl)) guestTl = m.tl;
+      for (const a of m.s) {
+        if (!Array.isArray(a) || a.length !== 4 || !a.every(Number.isFinite) || a[0] === myId) continue;
+        const p = players.get(a[0]); if (!p) continue;
+        p.last = a.slice(1); pushSnap(p, { t: now, s: a.slice(1) }, now);
+      }
+      break;
+    case 'fin': if (Array.isArray(m.rows)) for (const e of m.rows) if (Array.isArray(e) && players.has(e[0])) players.get(e[0]).finT = e[1]; break;
+    case 'over':
+      if (Array.isArray(m.rows)) for (const e of m.rows) if (Array.isArray(e) && players.has(e[0])) players.get(e[0]).finT = e[1] >= 0 ? e[1] : null;
+      endMatch(); break;
+    case 'count': countN = Number.isInteger(m.n) ? m.n : null; renderLobby(); renderOverStatus(); break;
+    case 'sys': { const x = cleanChat(m.x); if (x) sysLine(x); break; }
+    case 'kicked': quitToMenu('You were kicked' + (cleanChat(m.why) ? ' (' + cleanChat(m.why) + ')' : '') + '.', true); break;
+    case 'banned':
+      if (lobbyN + 1 >= MAX_LOBBIES) return quitToMenu('No lobby available.', true);
+      lobbyN++; netTries = 0; netRetry(hostGame, 'You were kicked from lobby ' + lobbyN + ' earlier, trying lobby ' + (lobbyN + 1) + '…'); break;
+    case 'pong': if (Number.isFinite(m.ts)) ping = Math.max(0, Math.round(now - m.ts)); break;
+    case 'chat': { const p = players.get(m.id), x = cleanChat(m.x); if (p && x && m.id !== myId) chatLine(p, x); break; }
+  }
+}
+function startSolo() {
+  closeNet(); clearPlayers(); audioInit();
+  role = 'solo'; myId = 0; timeLimit = course.time; showCourse(mapId);
+  addPlayer(0, cleanName(myName));
+  startMatch(); lockPointer();
+  flowTimer = setInterval(hostFlow, 1000);
+}
+
+/* ---- remote player interpolation (130 ms buffer) ---- */
+function pushSnap(p, snap, now) {
+  p.lastSnap = now; p.snaps.push(snap); if (p.snaps.length > 25) p.snaps.shift();
+}
+function updateRemote(p, dt, now) {
+  if (!p.snaps.length) return;
+  const rt = now - 130;
+  while (p.snaps.length > 2 && p.snaps[1].t <= rt) p.snaps.shift();
+  const a = p.snaps[0], b = p.snaps[1];
+  if (!b || rt <= a.t) { p.pos.fromArray(a.s); p.yaw = a.s[3]; }
+  else {
+    const k = Math.min(1, (rt - a.t) / Math.max(1, b.t - a.t));
+    p.pos.set(a.s[0] + (b.s[0] - a.s[0]) * k, a.s[1] + (b.s[1] - a.s[1]) * k, a.s[2] + (b.s[2] - a.s[2]) * k);
+    let d = (b.s[3] - a.s[3]) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+    p.yaw = a.s[3] + d * k;
+  }
+  if (!p.seen) { p.seen = true; p.prev.copy(p.pos); p.speed = 0; }
+  const kx = 1 - Math.exp(-dt * 12);
+  if (p.pos.distanceToSquared(p.prev) > 100) p.vel.set(0, 0, 0);
+  else { p.vel.x += ((p.pos.x - p.prev.x) / dt - p.vel.x) * kx; p.vel.y += ((p.pos.y - p.prev.y) / dt - p.vel.y) * kx; p.vel.z += ((p.pos.z - p.prev.z) / dt - p.vel.z) * kx; }
+  p.prev.copy(p.pos);
+  p.speed = Math.hypot(p.vel.x, p.vel.z);
+  if (p.speed > 0.6) {
+    const want = Math.atan2(-p.vel.x, -p.vel.z);
+    let d = (want - p.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+    p.yaw += d * Math.min(1, dt * 10);
+  }
+}
+
+/* =====================================================================
+   UI
+   ===================================================================== */
+function showView(id) { for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === id); }
+function setStatus(t, err = false) { const s = $('status'); s.textContent = t; s.classList.toggle('err', err); }
+let msgTimer = 0;
+function showMsg(big, small, ms) {
+  const el = $('msg'); el.textContent = big;
+  if (small) { const s = document.createElement('small'); s.textContent = small; el.appendChild(s); }
+  el.style.opacity = 1; clearTimeout(msgTimer); msgTimer = setTimeout(() => el.style.opacity = 0, ms);
+}
+function feedLine(nodes) { const d = document.createElement('div'); nodes.forEach(n => d.append(n)); const f = $('feed'); f.prepend(d); while (f.children.length > 5) f.lastChild.remove(); setTimeout(() => d.remove(), 6000); }
+function feedText(t) { if (appState === 'playing' || appState === 'over') feedLine([t]); }
+function renderBoard(el) {
+  el.textContent = '';
+  standings().forEach((p, i) => {
+    const d = document.createElement('div'), l = document.createElement('span'), r = document.createElement('span');
+    const dot = document.createElement('i'); dot.className = 'dot'; dot.style.color = p.css;
+    l.append(dot, (i + 1) + '. ' + p.name + (p.id === myId ? '  (you)' : ''));
+    r.textContent = p.finT != null ? fmtTime(p.finT) : appState === 'playing' ? 'running…' : 'DNF';
+    d.append(l, r); el.append(d);
+  });
+}
+function playerRows(el) {
+  el.textContent = '';
+  for (const p of [...players.values()].sort((a, b) => a.id - b.id)) {
+    const d = document.createElement('div'), l = document.createElement('span'), r = document.createElement('span');
+    const dot = document.createElement('i'); dot.className = 'dot'; dot.style.color = p.css;
+    l.append(dot, p.name + (p.id === myId ? '  (you)' : ''));
+    if (p.id !== myId && role === 'host') { const kb = document.createElement('button'); kb.className = 'tiny kick'; kb.textContent = 'Kick'; kb.onclick = () => kickPlayer(p.id); r.append(kb); }
+    r.append(p.id === 0 ? 'HOST' : ''); d.append(l, r); el.append(d);
+  }
+}
+function renderLobby() {
+  if (appState !== 'lobby') return;
+  $('lobbyTitle').textContent = 'LOBBY ' + (lobbyN + 1);
+  playerRows($('plist'));
+  const host = role === 'host';
+  $('bStart').style.display = host ? '' : 'none'; $('selLimit').disabled = !host; $('selLimit').value = String(timeLimit);
+  $('selMap').disabled = !host; $('selMap').value = course.id;
+  $('lobbyStatus').textContent = countN !== null ? 'Round starts in ' + countN + ' s  ·  ' + players.size + ' / ' + MAX_PLAYERS + ' wobblers'
+    : players.size < 2 ? 'Waiting for a second wobbler. Anyone who presses Race online lands here.' : 'Starting soon…';
+}
+function renderOverStatus() {
+  if (appState !== 'over') return;
+  $('overStatus').textContent = role === 'guest' ? 'Waiting for the host…' : countN !== null ? 'Back to the lobby in ' + countN + ' s' : '';
+}
+function sysLine(text) {
+  const d = document.createElement('div'); d.className = 'sys'; d.textContent = text;
+  const log = $('chatLog'); log.append(d); while (log.children.length > 8) log.firstChild.remove();
+  setTimeout(() => d.classList.add('old'), 9000);
+}
+// chat is plain text: cleaned on send/relay/receipt and written with textContent only
+const cleanChat = x => typeof x !== 'string' ? '' : x
+  .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '')
+  .replace(/\s+/g, ' ').trim().slice(0, 120);
+let chatSentAt = 0;
+const chatAllowed = () => appState === 'lobby' || appState === 'playing' || appState === 'over';
+function chatLine(p, text) {
+  const d = document.createElement('div'), b = document.createElement('b');
+  b.textContent = p.name; b.style.color = p.css; d.append(b, document.createTextNode(text));
+  const log = $('chatLog'); log.append(d); while (log.children.length > 8) log.firstChild.remove();
+  setTimeout(() => d.classList.add('old'), 9000);
+  if (p.id !== myId) sfx.chat();
+}
+function openChat() { clearInput(); $('chat').classList.add('typing'); const i = $('chatIn'); i.value = ''; i.focus(); }
+function closeChat() { const i = $('chatIn'); i.value = ''; i.blur(); $('chat').classList.remove('typing'); }
+function sendChat(raw) {
+  const x = cleanChat(raw), now = performance.now();
+  if (!x || now - chatSentAt < 700) return; chatSentAt = now;
+  const r = myRec(); if (r) chatLine(r, x);
+  if (role === 'host') broadcast({ t: 'chat', id: myId, x }); else if (role === 'guest') sendHost({ t: 'chat', x });
+}
+function updateOverlays() {
+  $('chat').classList.toggle('on', chatAllowed()); if (!chatAllowed()) { closeChat(); $('chatLog').textContent = ''; }
+  $('menu').classList.toggle('on', appState === 'menu');
+  $('lobby').classList.toggle('on', appState === 'lobby');
+  $('over').classList.toggle('on', appState === 'over');
+  $('pause').classList.toggle('on', appState === 'playing' && !captured());
+  $('hud').classList.toggle('on', appState === 'playing' || appState === 'over');
+  $('softNote').style.display = softCapture && appState === 'playing' ? 'block' : 'none';
+}
+const nameEl = $('inName'); nameEl.value = myName;
+nameEl.oninput = () => { myName = nameEl.value; localStorage.setItem('wr-name', myName); };
+$('bPlay').onclick = () => { autoFull(); playOnline(); };
+$('bOptions').onclick = () => { showView('vOptions'); setStatus(''); banLabel(); };
+$('bOptBack').onclick = () => showView('vMain');
+for (const sel of document.querySelectorAll('.selMap')) for (const id in courses) { const o = document.createElement('option'); o.value = id; o.textContent = courses[id].name; sel.appendChild(o); }
+function chooseMap(id) {
+  if (!courses[id]) return;
+  mapId = id; localStorage.setItem('wr-map', id); $('selMapOpt').value = id;
+  if (role === 'host' && appState === 'lobby') { showCourse(id); broadcast({ t: 'roster', roster: roster(), limit: timeLimit, map: id }); renderLobby(); }
+  else if (appState === 'menu') showCourse(id);
+}
+$('selMapOpt').value = mapId;
+$('selMapOpt').onchange = () => chooseMap($('selMapOpt').value);
+$('selMap').onchange = () => { if (role === 'host') chooseMap($('selMap').value); };
+$('selLimit').onchange = () => { if (role !== 'host') return; timeLimit = parseInt($('selLimit').value, 10); broadcast({ t: 'roster', roster: roster(), limit: timeLimit, map: course.id }); };
+$('selMusic').value = musicTrack;
+$('selMusic').onchange = () => { audioInit(); setMusic($('selMusic').value); };
+$('bPractice').onclick = () => { autoFull(); startSolo(); };
+$('bLeave').onclick = () => quitToMenu();
+$('bStart').onclick = () => { if (role === 'host') hostStart(true); };
+$('bResume').onclick = lockPointer;
+$('bQuit').onclick = () => quitToMenu();
+$('bOverQuit').onclick = () => quitToMenu();
+$('bAgain').onclick = () => hostStart(true);
+$('bToLobby').onclick = hostToLobby;
+const sensEl = $('sens'); sensEl.value = sens; $('sensV').textContent = sens.toFixed(2);
+sensEl.oninput = () => { sens = parseFloat(sensEl.value); $('sensV').textContent = sens.toFixed(2); localStorage.setItem('wr-sens', sens); };
+const banLabel = () => { const n = Object.keys(bans).length; $('bBans').textContent = 'Forget kicked players (' + n + ')'; $('bBans').style.display = n ? '' : 'none'; };
+$('bBans').onclick = () => { bans = {}; saveBans(); banLabel(); };
+let wantFull = localStorage.getItem('wr-full') === 'on';
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function setFull(on) {
+  wantFull = on; localStorage.setItem('wr-full', on ? 'on' : 'off');
+  const r = document.documentElement;
+  try {
+    if (on && !fsEl()) { const q = (r.requestFullscreen || r.webkitRequestFullscreen).call(r); if (q && q.catch) q.catch(() => { }); }
+    else if (!on && fsEl()) { const q = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (q && q.catch) q.catch(() => { }); }
+  } catch { }
+  syncFull();
+}
+function syncFull() { for (const c of document.querySelectorAll('.chkFull')) c.checked = wantFull || !!fsEl(); }
+function autoFull() { if (wantFull && fsOK && !fsEl()) setFull(true); }
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (!fsEl() && wantFull) { wantFull = false; localStorage.setItem('wr-full', 'off'); } syncFull(); });
+for (const c of document.querySelectorAll('.chkFull')) c.onchange = () => setFull(c.checked);
+if (!fsOK) for (const l of document.querySelectorAll('.fs')) l.style.display = 'none';
+syncFull();
+$('chatIn').addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); sendChat(e.target.value); closeChat(); }
+  else if (e.code === 'Escape') { e.preventDefault(); closeChat(); }
+});
+$('chatIn').addEventListener('keyup', e => e.stopPropagation());
+$('chatIn').addEventListener('blur', () => $('chat').classList.remove('typing'));
+addEventListener('pagehide', () => { closeNet(); });
+
+/* =====================================================================
+   Main loop
+   ===================================================================== */
+let last = performance.now(), menuT = 0, prevWholeTl = -1;
+const camTarget = new V3(0, 2, 10), _f = new V3();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const t = now / 1000;
+  pollPad();
+  if (padIn.start && appState === 'playing') { if (captured()) releaseMouse(); else lockPointer(); }
+
+  if (appState === 'playing') {
+    const r = myRec();
+    updateMovers(t, dt);
+    jumpInput();
+    const n = Math.max(1, Math.ceil(dt / (1 / 120)));
+    for (let i = 0; i < n; i++) physStep(dt / n);
+    obstaclePass();
+    me.stepOff *= Math.exp(-dt * 14);
+    me.squash *= Math.exp(-dt * 7);
+    if (me.spin) me.spinT = Math.min(1, me.spinT + dt * 1.8);
+    // camera
+    if (padIn.rx || padIn.ry) {
+      me.camYaw -= padIn.rx * 2.7 * sens * dt;
+      me.camPitch = Math.max(-1.25, Math.min(0.55, me.camPitch - padIn.ry * 1.9 * sens * dt));
+    }
+    if (softCapture) {
+      const ex = mouse.x < 0.07 ? 1 : mouse.x > 0.93 ? -1 : 0, ey = mouse.y < 0.07 ? 1 : mouse.y > 0.93 ? -1 : 0;
+      me.camYaw += ex * 2.4 * sens * dt; me.camPitch = Math.max(-1.25, Math.min(0.55, me.camPitch + ey * 1.5 * sens * dt));
+    }
+    camTarget.lerp(_f.set(me.pos.x, me.pos.y + 1.55, me.pos.z), 1 - Math.exp(-dt * 16));
+    const cp = Math.cos(me.camPitch);
+    _f.set(-Math.sin(me.camYaw) * cp, Math.sin(me.camPitch), -Math.cos(me.camYaw) * cp);
+    camera.position.copy(camTarget).addScaledVector(_f, -6.2);
+    camera.position.y += 0.4 + me.stepOff;
+    camera.rotation.set(me.camPitch, me.camYaw, 0);
+    // my wobbler
+    if (r && r.model) {
+      r.model.root.visible = true;
+      r.model.root.position.copy(me.pos);
+      const sp = Math.hypot(me.vel.x, me.vel.z);
+      if (sp > 0.8) {
+        const want = Math.atan2(-me.vel.x, -me.vel.z);
+        let d = (want - me.yaw) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+        me.yaw += d * Math.min(1, dt * 12);
+      }
+      r.model.root.rotation.y = me.yaw;
+      me.phase += dt * (5 + sp * 1.3);
+      animateMonster(r.model, { speed: sp, grounded: me.onGround, t, phase: me.phase, squash: me.squash, spin: me.spin ? me.spinT * Math.PI * 2 : 0, happy: me.finT != null, lookX: -_f.x * 4, lookY: _f.y * 2 }, dt);
+    }
+    // HUD
+    const tl = timeLeft();
+    $('timer').textContent = fmtTime(Math.max(0, tl));
+    $('timer').classList.toggle('low', tl < 15);
+    const whole = Math.ceil(tl);
+    if (whole !== prevWholeTl) { if (whole <= 5 && whole > 0 && r && r.finT == null) sfx.tick(); prevWholeTl = whole; }
+    const st = standings(), mine = st.findIndex(p => p.id === myId);
+    $('place').textContent = (mine >= 0 ? placeSuffix(mine + 1) : '—') + ' · ' + st.filter(p => p.finT != null).length + '/' + st.length + ' home';
+    $('info').textContent = role === 'solo' ? 'PRACTICE · ' + course.name.toUpperCase() : role === 'host' ? 'HOST · ' + players.size + 'P' : 'P2P' + (ping === null ? '' : ' · ' + ping + ' MS');
+  } else if (appState !== 'over') {
+    menuT += dt * 0.12;
+    const [ccx, ccz] = course.center;
+    camera.position.set(ccx + Math.cos(menuT) * course.camR, course.camY, ccz + Math.sin(menuT) * course.camR);
+    camera.lookAt(ccx, 2, ccz);
+    sun.position.set(ccx + 26, 42, ccz + 18); sun.target.position.set(ccx, 0, ccz);
+  }
+
+  // other wobblers
+  const inGame = appState === 'playing' || appState === 'over';
+  for (const p of players.values()) {
+    if (p.id === myId || !p.model) continue;
+    if (inGame) updateRemote(p, dt, now);
+    p.model.root.visible = inGame;
+    if (p.model.root.visible) {
+      p.model.root.position.copy(p.pos);
+      p.model.root.rotation.y = p.yaw;
+      p.phase += dt * (5 + p.speed * 1.3);
+      animateMonster(p.model, { speed: p.speed, grounded: Math.abs(p.vel.y) < 2.5, t, phase: p.phase, squash: 0, spin: 0, happy: p.finT != null, lookX: 0, lookY: 0 }, dt);
+    }
+  }
+
+  // effects, world
+  for (let i = effects.length - 1; i >= 0; i--) { const e = effects[i]; e.life -= dt; if (e.life <= 0) { e.dispose(); effects.splice(i, 1); } else e.tick(e.life / e.max, dt); }
+  for (const b of bumpers) if (b.sq > 0) { b.sq = Math.max(0, b.sq - dt * 4); b.grp.scale.set(1 + b.sq * 0.25, 1 - b.sq * 0.3, 1 + b.sq * 0.25); }
+  for (const p of pads) p.dish.position.y = p.y0 + Math.sin(t * 5) * 0.04;
+  course.update(t, dt);
+  sky.material.uniforms.uTime.value = t;
+  if (inGame) { sun.position.set(me.pos.x + 26, me.pos.y + 42, me.pos.z + 18); sun.target.position.copy(me.pos); }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+
+// debug handle
+window.NG = { get state() { return appState; }, get role() { return role; }, me, players, courses, get course() { return course && course.id; }, get lobby() { return lobbyN; }, kickPlayer, JUMPS };
+</script>
+</body>
+</html>

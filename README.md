@@ -4,7 +4,7 @@ Multiplayer browser games. Each one is a single HTML file with no assets and no 
 
 | Game | Play | What it is |
 |---|---|---|
-| **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in four versions, one by each Claude model. Best with a controller. |
+| **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in five versions: one by each Claude model and one by Qwen. Best with a controller. |
 | **Instagib Duel** | **▶ https://stekhub.github.io/webrtc-games/instagib-duel/** | A fast one-hit-kill arena shooter for up to 6 players. Mouse and keyboard. |
 | **Moonquiver** | **▶ https://stekhub.github.io/webrtc-games/moonquiver/** | A 2D archery brawler for up to 6 players. Three arrows, one hit kills. Keyboard or controller. |
 
@@ -12,9 +12,9 @@ All of them work the same way online: press **Play online** and you land in a lo
 
 ---
 
-## Wobble Rush: one brief, four models
+## Wobble Rush: one brief, five models
 
-Four Claude models each got the same brief and built their own version: a party obstacle race with googly-eyed monsters, Mario 64 style triple jumps (a normal jump, a bigger one when you jump again on landing, then a somersault), controller support, and peer-to-peer multiplayer using Instagib Duel's menus and lobby code as a reference. No assets: everything generated in code, in a single HTML file.
+Four Claude models and one Qwen model each got the same brief and built their own version: a party obstacle race with googly-eyed monsters, Mario 64 style triple jumps (a normal jump, a bigger one when you jump again on landing, then a somersault), controller support, and peer-to-peer multiplayer using Instagib Duel's menus and lobby code as a reference. No assets: everything generated in code, in a single HTML file.
 
 [The Wobble Rush page](https://stekhub.github.io/webrtc-games/) lets you pick a version:
 
@@ -24,6 +24,9 @@ Four Claude models each got the same brief and built their own version: a party 
 | [**Googly Gauntlet**](https://stekhub.github.io/webrtc-games/wobble-rush/index-opus-5.5.html) | Claude Opus 5.5 | [`index-opus-5.5.html`](wobble-rush/index-opus-5.5.html) | 163 KB | up to 8 |
 | [**Googly Dash**](https://stekhub.github.io/webrtc-games/wobble-rush/index-sonnet-5.5.html) | Claude Sonnet 5.5 | [`index-sonnet-5.5.html`](wobble-rush/index-sonnet-5.5.html) | 120 KB | up to 6 |
 | [**Googly Dash**](https://stekhub.github.io/webrtc-games/wobble-rush/index-haiku-5.5.html) | Claude Haiku 5.5 | [`index-haiku-5.5.html`](wobble-rush/index-haiku-5.5.html) | 73 KB | up to 6 |
+| [**Wobble Rush**](https://stekhub.github.io/webrtc-games/wobble-rush/index-qwen-4-35B-A3B-UD-Q4_K_XL.html) | Qwen 4 35B-A3B (UD-Q4_K_XL quantization) | [`index-qwen-4-35B-A3B-UD-Q4_K_XL.html`](wobble-rush/index-qwen-4-35B-A3B-UD-Q4_K_XL.html) | 89 KB | up to 6 |
+
+The Qwen version has two levels, Candy Circuit and Tumble Tower.
 
 Each version has its own lobby names, so players of different versions never end up in the same lobby: play the same one as your friends.
 
