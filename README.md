@@ -4,10 +4,13 @@ Multiplayer browser games. Each one is a single HTML file with no assets and no 
 
 | Game | Play | What it is |
 |---|---|---|
-| **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in five versions: one by each Claude model and one by Qwen. Best with a controller. |
+| **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in five versions: one by each Claude model and one by Qwen. Plus Wobble Rush Deluxe, with nine courses and bots. Best with a controller. |
 | **Instagib Duel** | **▶ https://stekhub.github.io/webrtc-games/instagib-duel/** | A fast one-hit-kill arena shooter for up to 6 players. Mouse and keyboard. |
 | **Moonquiver** | **▶ https://stekhub.github.io/webrtc-games/moonquiver/** | A 2D archery brawler for up to 6 players. Three arrows, one hit kills. Keyboard or controller. |
 | **Starblade** | **▶ https://stekhub.github.io/webrtc-games/starblade/** | A third-person laser sword duel for up to 6 players. Three styles, directional slashes, blocks and blade locks. Mouse and keyboard. |
+| **Galewing** | **▶ https://stekhub.github.io/webrtc-games/galewing/** | Arcade dogfights in the eye of a storm for up to 8 pilots. Guns, lock-on missiles, three airframes, two modes. Mouse and keyboard. |
+| **Orbweaver** | **▶ https://stekhub.github.io/webrtc-games/orbweaver/** | Light-wall racing around a tiny planet for up to 8 riders. Jumps, wall grinding, pickups, three planets, two modes. Keyboard or controller. |
+| **Slicepunk** | **▶ https://stekhub.github.io/webrtc-games/slicepunk/** | A 3D platformer crossed with an energy-blade duel for up to 6 players. The right stick is your blade, and bodies are cut exactly where it passes. Best with a controller. |
 
 All of them work the same way online: press **Play online** and you land in a lobby with everyone else who is playing. The first player in becomes the host, and a match starts on its own once a second player joins.
 
@@ -31,7 +34,7 @@ The Qwen version has two levels, Candy Circuit and Tumble Tower.
 
 Each version has its own lobby names, so players of different versions never end up in the same lobby: play the same one as your friends.
 
-The rest of this section describes the Fable 5.2 version, which was later extended with two more levels.
+The rest of this section describes the Fable 5.2 version, which was later extended with two more levels, and after that into [Wobble Rush Deluxe](#wobble-rush-deluxe).
 
 ### Fable 5.2's Wobble Rush
 
@@ -81,6 +84,35 @@ The host picks one level, or "all three, one after another".
 - **Vanishing tiles** are synchronised by sending only which tile was touched and when. Every player then drops that tile at the same moment on the shared clock.
 - **Players** send their own position 30 times a second through the host. Other players are drawn slightly in the past, between the last two updates, with a buffer that adapts to each connection.
 - **Sound:** squeaky voices, boings and a marimba-and-whistle tune are synthesized with the Web Audio API.
+
+### Wobble Rush Deluxe
+
+**▶ https://stekhub.github.io/webrtc-games/wobble-rush/index-fable-5.2-deluxe.html**
+
+Fable 5.2's version taken further: nine courses, bots, points and a champion, for up to 12 racers (bots included). The controls and the three jumps are the same as above. Deluxe has its own lobbies, so its players never meet players of the original.
+
+- **The Show** (the default): three rounds drawn at random from the seven ordinary courses, then one of the two finals. Each round pays points by place (12, 10, 8, 7, 6, 5, 4, 3, 2, then 1), and the final counts double. In a race only finishers score. Nobody is eliminated between rounds; the highest total is the champion and wears the crown. The host can also pick any single course.
+- **Bots:** the host can fill the field to 4, 6, 8 or 12 racers (default 8), or choose "Just people". A bot gives up its place when a person joins a full lobby. Solo play has bots too, next to your own ghost.
+- A race ends at the time limit, or 3.5 seconds after the last person has finished. Bots do not hold it up.
+
+| Course | Type | What happens |
+|---|---|---|
+| Candy Dash | Race | As above. |
+| Sky Scramble | Race | As above. |
+| Knock Knock | Race | Six walls of five doors. Some burst open, the rest only wobble. Which ones are real changes every round. |
+| Tipsy Planks | Race | See-saw planks that tip toward the side with more racers on it. |
+| Goo Getaway | Race | A 36 m climb past bumpers, pistons, boulders and cannons while the goo rises behind you. Fall in after your last checkpoint has gone under and you are out. |
+| Trust Fall | Race | Two fields of tiles, each with one hidden solid path, new every round. Every other tile drops. |
+| Spin Cycle | Survival | A hexagon floor with two spinning bars: jump the low one, stay under the high one. The outer rings drop away as time passes. |
+| Meltdown | Final, survival | As above, now at night. |
+| Star Summit | Final, race | A climb past boulders, bumpers, hammers and cannons. The first racer to jump up and grab the star wins. |
+
+How it differs under the hood:
+
+- **One file:** [`wobble-rush/index-fable-5.2-deluxe.html`](wobble-rush/index-fable-5.2-deluxe.html), about 2,000 lines of JavaScript.
+- **Bots** are run by the host's browser and sent to the guests like any other racer.
+- **Door and path layouts** are never sent. Every browser works them out from the same seed, taken from the round's start time.
+- **See-saws** are the one obstacle that is not a pure function of the clock: each browser tilts them from the racer positions it sees.
 
 ---
 
@@ -230,6 +262,187 @@ Everyone fights everyone, with respawns. Each kill is a frag; falling off on you
 
 Each player's machine moves its own fighter and judges what its own blade touches. The host is the referee: it checks each claim, decides whether the hit was blocked, and owns health and the score. The blade position is a pure function of the fighter's state, so every machine draws the same swing.
 
+## Galewing
+
+**▶ https://stekhub.github.io/webrtc-games/galewing/**
+
+Arcade dogfights among floating islands in the eye of a storm, for up to 8 pilots. It is one HTML file, [`galewing/index.html`](galewing/index.html): the islands, the sky, the planes, the sound and the music are all made in code.
+
+### Controls
+
+| Key | Action |
+|---|---|
+| Mouse | Steer: the plane turns toward where you look |
+| Left mouse button | Guns |
+| Right mouse button / Space | Missile |
+| W / Shift / up arrow | Boost |
+| S / down arrow | Airbrake: slower, but turns tighter |
+| A, D / Q, E / left and right arrows | Barrel roll |
+| C | Look back |
+| Tab | Scoreboard |
+| Enter | Chat |
+| Esc | Menu |
+
+### Airframes
+
+| Airframe | Hull | Guns | Missiles | Notes |
+|---|---|---|---|---|
+| Dart | 80 | 6 damage, 12.5 shots a second | 2 | Fastest and tightest turn |
+| Talon | 100 | 8 damage, 10 shots a second | 2 | All-rounder |
+| Anvil | 140 | 14 damage, 6 shots a second | 3 | Slowest |
+
+You can change airframe in the menu, the lobby and the pause menu; during a match the change applies from your next take-off.
+
+### Combat
+
+- **Guns** fire where you look, as long as the nose is within a few degrees of it. Each target carries a lead marker: put the reticle on it. Guns overheat if you hold the trigger too long.
+- **Missiles** do 55 damage. Hold a target near your nose for one second, within 950 m, to lock; without a lock the missile flies straight. Each missile reloads in 7 seconds.
+- **Barrel roll** when a missile is close and it usually loses you. The roll has a cooldown, shown as an arc under the reticle.
+- **Boost** drains a tank that refills on its own. Diving gains speed and climbing costs it.
+- **Stone rings:** fly through one for a burst of speed and a full boost tank.
+- **Clouds** hide you from missile locks and from other pilots' target markers.
+- **Pickups** come back 20 seconds after they are taken: repair (+60 hull), overdrive (10 seconds of double damage and endless boost) and shield (absorbs 50 damage).
+- **The storm:** hitting rock, sinking into the cloud sea or touching the storm wall destroys you. Outside the eye you have 6 seconds to turn back.
+
+### Rules
+
+- **Dogfight:** every pilot for themselves. The first to the kill limit wins (10, 15, 25 or 40; default 15).
+- **Skycrown:** the crown waits in the middle of the map. Whoever carries it scores a point a second and is visible to everyone, even in cloud. Shoot the carrier down and the crown is yours. The first to the points limit wins (60, 100 or 150; default 100).
+- You are back in the air 3.5 seconds after going down, with 2.5 seconds of protection. Crashing while under fire counts as the attacker's kill.
+- **Skies:** Sunspire Reach (golden hour, large islands around a mountain) and Moonfall Shards (night, many small islands around a great ring). The host picks.
+- **Bots:** the host can fill the sky to 4, 6 or 8 pilots (default 4). Bots leave as people join. **Practice vs bots** plays offline against five bots at one of three skill levels.
+- Add `?room=name` to the address for a private set of lobbies.
+
+### How it works
+
+- **One file:** [`galewing/index.html`](galewing/index.html), about 2,300 lines of JavaScript, using [three.js](https://threejs.org/) and [PeerJS](https://peerjs.com/) from a CDN.
+- **Islands** are generated from a seed, so every player builds the same map. The functions that shape the meshes also answer "is this point inside rock", so what you see is what you can hit.
+- **Sky:** the storm wall, the cloud sea, the sky and the aurora are shaders. The clouds are sorted sprites. The scene is rendered in HDR with bloom and a colour grade.
+- **Who decides what:** each browser flies its own plane and judges its own gun hits. A locked missile is judged by its target's browser, so a roll you saw work did work. The host owns hull points, kills, pickups and the crown.
+- **Anti-cheat:** the host checks guests' speed, teleporting, gun hits against fire rate and range, missile count and respawn timing. Repeat offenders are kicked.
+- **Limitation:** the host is trusted, and a modified client could ignore a missile aimed at it. Bots are flown by the host's browser, so they stop while the host's tab is hidden.
+
+## Orbweaver
+
+**▶ https://stekhub.github.io/webrtc-games/orbweaver/**
+
+Up to 8 riders race hover-sleds around a tiny planet, and every sled leaves a wall of light behind it. Touch a wall and you are out. It is one HTML file, [`orbweaver/index.html`](orbweaver/index.html): the planets, the sky, the sleds, the sound and the music are all made in code.
+
+### Controls
+
+| Keyboard | Controller | Action |
+|---|---|---|
+| A, D / left and right arrows | Left stick or D-pad | Steer |
+| W / up arrow / Shift | RT, RB or X | Boost |
+| S / down arrow | LT or LB | Brake: slower, but turns tighter |
+| Space | A | Jump. When you are out, Space or a click rides along with a survivor |
+| E, F, Q or left Ctrl | B or Y | Use item |
+| Tab | | Standings |
+| Enter | | Chat |
+| Esc | Start | Menu. Your sled keeps going while it is open |
+
+On a touch screen, hold the left or right side to steer, tap the lower middle to jump and the upper middle to use an item, and hold two fingers to boost.
+
+### Riding
+
+- **Walls** are solid up to 3.2 m. The glow above that is only light.
+- **Jump** peaks at about 5 m, enough to clear a wall if you take off 6 to 20 m before it at normal speed. It recharges in 2.4 seconds. While you are in the air you leave no wall, so every jump leaves a gap.
+- **Boost** adds 42% speed and empties the tank in about 3 seconds. The tank refills slowly on its own and quickly while you ride within 3.4 m of any wall.
+- **Launch pads** throw you about 17 m up.
+- **Crystal spires** are solid. You cannot jump them.
+- **The globe** in the corner shows the side of the planet you are on, with your heading at the top.
+
+### Pickups
+
+| Pickup | What it does |
+|---|---|
+| Surge | Full tank and 3.5 seconds at 1.6 times normal speed |
+| Shield | Survives one crash and breaks the wall you hit |
+| Breaker | Press E: every wall within 24 m of you is gone |
+| Phase | Press E: 2.6 seconds of riding through walls. You leave no wall meanwhile |
+
+### Rules
+
+- **Last Rider:** rounds. Walls stay until the round ends. Each time someone crashes, every rider still riding scores a point. After 45 seconds all sleds speed up, a little more each second. The first to the goal with a clear lead wins.
+- **Frenzy:** you are back 2.5 seconds after a crash, with 1.6 seconds of protection. Your wall is 300 m long and grows 45 m with each point, up to 760 m; it dissolves when you crash. A rider who hits your wall gives you a point. Hitting your own wall or a spire costs one.
+- **Goal:** 10, 15, 20, 30 or 50 points; the host chooses, default 20.
+- **Planets:** Thalassa (an ocean moon), Cinder (small and volcanic) and Glacia (wide and frozen). The host picks.
+- **Bots:** the host can fill the planet to 4, 6 or 8 riders (default 4). Bots leave as people join. **Practice vs bots** plays offline against 1, 3, 5 or 7 bots at one of three skill levels.
+- Add `?room=name` to the address for a private set of lobbies.
+
+### How it works
+
+- **One file:** [`orbweaver/index.html`](orbweaver/index.html), about 1,700 lines of JavaScript, using [three.js](https://threejs.org/) and [PeerJS](https://peerjs.com/) from a CDN.
+- **Planets:** each surface is a small GLSL program, painted once into cube maps. Spires and launch pads are placed from a seed, so every player gets the same planet.
+- **Walls:** a sled drops a trail point every 1.5 m and sends it through the host, so every browser builds the same walls from the same points.
+- **Who decides what:** each browser moves its own sled and judges its own crashes against the walls it sees. The host owns the score, the pickups and the rounds.
+- **Other riders** move at a known speed, so they are drawn where they should be now, not where they were when their last update was sent. In a test with two browsers on one machine, positions agreed to within about 1.5 m.
+- **Anti-cheat:** the host counts a crash for any guest who rides through a wall that has stood for 0.7 seconds, and checks speed, jumps across the planet, pickup range, item use and respawn timing.
+- **Hidden tabs:** physics is also driven by a worker timer, so a host's bots keep riding while the host's tab is hidden. Your own sled keeps riding too, straight ahead.
+- **Limitation:** the host is trusted.
+
+## Slicepunk
+
+**▶ https://stekhub.github.io/webrtc-games/slicepunk/**
+
+Up to 6 players run, jump and wall-kick around a cluster of floating islands and fight with energy blades. The blade is not a button: it follows the right stick, so a flick is a slash and a circle is a spin. Every fighter is built from about 4,000 small cubes, and a blade removes exactly the cubes it passes through. Whatever is no longer attached falls off. It is one HTML file, [`slicepunk/index.html`](slicepunk/index.html).
+
+### Controls
+
+| Controller | Keyboard and mouse | Action |
+|---|---|---|
+| Left stick | W A S D / arrow keys | Run |
+| **Right stick** | **Mouse** (left click centres it) | **The blade.** It swings around your fighter: centre points it straight ahead of them, up is up, left and right are their left and right |
+| RT or A | Space / right mouse button | Jump (hold for height) |
+| LT or B | Shift or C | Crouch; in the air: stomp |
+| LB / RB | Q / E | Turn the camera |
+| Back | Tab | Scoreboard |
+| | Enter | Chat |
+| Start | Esc | Menu. The match goes on while it is open |
+
+With a controller, press A or RT on the "Click to play" screen and you never need the mouse.
+
+Nothing aims for you. Your fighter faces the way you steer and the camera only trails behind, so getting a rival in front of your blade is your job. The blade is 1.7 m long, longer than a fighter is tall, and kills out to about 2 m.
+
+### Moves
+
+- **Double and triple jump:** jump again right as you land. The third jump needs a run-up and goes about 4 m high.
+- **Long jump:** crouch and jump while running. About 6.5 m.
+- **Backflip:** crouch and jump while standing. About 3.5 m high.
+- **Side flip:** turn around sharply and jump.
+- **Wall kick:** jump while touching a wall in the air. Two walls close together can be climbed.
+- **Stomp:** crouch in the air. Players standing close to where you land are thrown into the air.
+- **Mushrooms** bounce you about 6 m up. Gold platforms move.
+
+### Cutting
+
+- Crossed blades do nothing but spark and hiss. There is no blocking.
+- A blade that touches a body cuts it where it touches, one cube (3.5 cm) wide. A cut that does not go all the way through is only a scar.
+- What a cut separates comes away in one piece, in the pose it had: half a forearm with its hand, an upper arm with the whole forearm, the hips with both legs.
+- A killed fighter is not blown apart. The body drops as it was cut: headless, or in the two halves the blade made.
+- **One arm off:** your blade follows the stick much more slowly. If it was the sword arm, the other hand takes the sword.
+- **One leg off:** no running, only short hops that go a little astray.
+- You die only when **both arms** or **both legs** are gone, when you are **sliced in half** or when you are **beheaded**. Losing the top of your head does not count; losing more than half of it does.
+- Falling off the islands also kills you. Nobody scores for it.
+
+### Rules
+
+- First to the kill goal wins: 5, 10, 15 or 20; the host chooses, default 10.
+- You are back 2.2 seconds after dying, whole again, with 1.6 seconds of protection.
+- **Practice vs bots** plays offline against 1 to 5 bots (Options). Bots follow the same rules: they face where they run, so they charge, swing on the way past and come back.
+- Late joining, host hand-over, chat, mute and kick work as in Instagib Duel. Add `?room=name` to the address for a private set of lobbies.
+
+### How it works
+
+- **One file:** [`slicepunk/index.html`](slicepunk/index.html), about 1,800 lines of JavaScript, using [three.js](https://threejs.org/) and [PeerJS](https://peerjs.com/) from a CDN.
+- **Bodies:** ten rigid parts (torso, head, two-part arms and legs), each a grid of 3.5 cm cubes drawn as one instanced mesh. The insides glow, so a cut shows.
+- **Cuts:** each frame the blade's path since the last frame is traced through the grids of every nearby body part. The cubes it crosses are removed. Then the game works out what still hangs together, inside each part and across the joints. Everything not connected to the chest becomes one rigid body that tumbles and lands on its own cubes.
+- **Who decides what:** each browser moves its own fighter. The attacker's browser works out which cubes a blade removed and sends that list to the host. The host checks it, applies it, decides deaths and passes it on, so every browser removes the same cubes. In a test with two browsers the cube counts of a damaged body matched exactly, also for a player who joined later.
+- **Anti-cheat:** the host accepts a cut only from an attacker within 7 m of the victim, not during spawn protection, and only so many cubes per second. A refused cut is undone in the attacker's browser. Movement is checked only for teleporting.
+- **Limitation:** the host is trusted.
+
+---
+
 ## How the networking works (all games)
 
 - **Peer-to-peer over WebRTC.** PeerJS's free public server only introduces the players to each other. After that, all game data goes directly between browsers.
@@ -244,7 +457,7 @@ Serve the folder with any static web server, for example:
 python -m http.server 8000
 ```
 
-Then open http://localhost:8000 for the Wobble Rush versions http://localhost:8000/instagib-duel/ for Instagib Duel http://localhost:8000/moonquiver/ for Moonquiver or http://localhost:8000/starblade/ for Starblade. Opening the files directly from disk may not work, because browsers restrict modules loaded from `file://` pages.
+Then open http://localhost:8000 for the Wobble Rush versions, http://localhost:8000/instagib-duel/ for Instagib Duel, http://localhost:8000/moonquiver/ for Moonquiver, http://localhost:8000/starblade/ for Starblade, http://localhost:8000/galewing/ for Galewing, http://localhost:8000/orbweaver/ for Orbweaver or http://localhost:8000/slicepunk/ for Slicepunk. Opening the files directly from disk may not work, because browsers restrict modules loaded from `file://` pages.
 
 ## Support
 
