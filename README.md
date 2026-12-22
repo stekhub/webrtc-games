@@ -4,7 +4,7 @@ Multiplayer browser games. Each one is a single HTML file with no assets and no 
 
 | Game | Play | What it is |
 |---|---|---|
-| **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in five versions: one by each Claude model and one by Qwen. Plus Wobble Rush Deluxe, with nine courses and bots. Best with a controller. |
+| **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in eight versions: six by Claude models, one by Qwen and one by Astra. Best with a controller. |
 | **Instagib Duel** | **▶ https://stekhub.github.io/webrtc-games/instagib-duel/** | A fast one-hit-kill arena shooter for up to 6 players. Mouse and keyboard. |
 | **Moonquiver** | **▶ https://stekhub.github.io/webrtc-games/moonquiver/** | A 2D archery brawler for up to 6 players. Three arrows, one hit kills. Keyboard or controller. |
 | **Starblade** | **▶ https://stekhub.github.io/webrtc-games/starblade/** | A third-person laser sword duel for up to 6 players. Three styles, directional slashes, blocks and blade locks. Mouse and keyboard. |
@@ -16,9 +16,9 @@ All of them work the same way online: press **Play online** and you land in a lo
 
 ---
 
-## Wobble Rush: one brief, five models
+## Wobble Rush: one brief, eight models
 
-Four Claude models and one Qwen model each got the same brief and built their own version: a party obstacle race with googly-eyed monsters, chained triple jumps (a normal jump, a bigger one when you jump again on landing, then a somersault), controller support, and peer-to-peer multiplayer using Instagib Duel's menus and lobby code as a reference. No assets: everything generated in code, in a single HTML file.
+Six Claude models, one Qwen model and Astra 6.3 each got the same brief and built their own version: a party obstacle race with googly-eyed monsters, chained triple jumps (a normal jump, a bigger one when you jump again on landing, then a somersault), controller support, and peer-to-peer multiplayer using Instagib Duel's menus and lobby code as a reference. No assets: everything generated in code, in a single HTML file.
 
 [The Wobble Rush page](https://stekhub.github.io/webrtc-games/) lets you pick a version:
 
@@ -29,12 +29,20 @@ Four Claude models and one Qwen model each got the same brief and built their ow
 | [**Googly Dash**](https://stekhub.github.io/webrtc-games/wobble-rush/index-sonnet-5.5.html) | Claude Sonnet 5.5 | [`index-sonnet-5.5.html`](wobble-rush/index-sonnet-5.5.html) | 120 KB | up to 6 |
 | [**Googly Dash**](https://stekhub.github.io/webrtc-games/wobble-rush/index-haiku-5.5.html) | Claude Haiku 5.5 | [`index-haiku-5.5.html`](wobble-rush/index-haiku-5.5.html) | 73 KB | up to 6 |
 | [**Wobble Rush**](https://stekhub.github.io/webrtc-games/wobble-rush/index-qwen-4-35B-A3B-UD-Q4_K_XL.html) | Qwen 4 35B-A3B (UD-Q4_K_XL quantization) | [`index-qwen-4-35B-A3B-UD-Q4_K_XL.html`](wobble-rush/index-qwen-4-35B-A3B-UD-Q4_K_XL.html) | 89 KB | up to 6 |
+| [**Googly Gauntlet**](https://stekhub.github.io/webrtc-games/wobble-rush/index-opus.5.6.html) | Claude Opus 5.6 | [`index-opus.5.6.html`](wobble-rush/index-opus.5.6.html) | 251 KB | up to 8 |
+| [**Boing Voyage**](https://stekhub.github.io/webrtc-games/wobble-rush/index-sonnet-5.6.html) | Claude Sonnet 5.6 | [`index-sonnet-5.6.html`](wobble-rush/index-sonnet-5.6.html) | 191 KB | up to 8 |
+| [**Bounce Buds**](https://stekhub.github.io/webrtc-games/wobble-rush/index-astra-6.3.html) | Astra 6.3 | [`index-astra-6.3.html`](wobble-rush/index-astra-6.3.html) | 39 KB | up to 6 |
 
-The Qwen version has two levels, Candy Circuit and Tumble Tower.
+About the newest three and the Qwen version:
+
+- **Googly Gauntlet (Opus 5.6):** three courses (Sprinkle Springs, Gumdrop Gearworks, Cloud Nine Climb) and a Mystery Mix that is built anew every time, played over 1 to 6 rounds for points. Long jump, backflip, side flip, wall kick, dive and ground pound on top of the triple jump. Bots, chat and costumes.
+- **Boing Voyage (Sonnet 5.6):** three courses (Jellybean Jamboree, Cuckoo Carousel, Sky-High Scramble) with a relaxed, standard or frantic timer. The same extra moves, bots that can fill the field to 4, 6 or 8, and chat.
+- **Bounce Buds (Astra 6.3):** three tracks (Sherbet Skyway, Mango Mayhem, Neon Narrows) with a 60, 90 or 120 second limit, its own WebGL 2 renderer, up to 5 bots in practice and touch controls. Join before the host starts the race.
+- **Wobble Rush (Qwen):** two levels, Candy Circuit and Tumble Tower.
 
 Each version has its own lobby names, so players of different versions never end up in the same lobby: play the same one as your friends.
 
-The rest of this section describes the Fable 5.2 version, which was later extended with two more levels, and after that into [Wobble Rush Deluxe](#wobble-rush-deluxe).
+The rest of this section describes the Fable 5.2 version, which was later extended with two more levels.
 
 ### Fable 5.2's Wobble Rush
 
@@ -84,35 +92,6 @@ The host picks one level, or "all three, one after another".
 - **Vanishing tiles** are synchronised by sending only which tile was touched and when. Every player then drops that tile at the same moment on the shared clock.
 - **Players** send their own position 30 times a second through the host. Other players are drawn slightly in the past, between the last two updates, with a buffer that adapts to each connection.
 - **Sound:** squeaky voices, boings and a marimba-and-whistle tune are synthesized with the Web Audio API.
-
-### Wobble Rush Deluxe
-
-**▶ https://stekhub.github.io/webrtc-games/wobble-rush/index-fable-5.2-deluxe.html**
-
-Fable 5.2's version taken further: nine courses, bots, points and a champion, for up to 12 racers (bots included). The controls and the three jumps are the same as above. Deluxe has its own lobbies, so its players never meet players of the original.
-
-- **The Show** (the default): three rounds drawn at random from the seven ordinary courses, then one of the two finals. Each round pays points by place (12, 10, 8, 7, 6, 5, 4, 3, 2, then 1), and the final counts double. In a race only finishers score. Nobody is eliminated between rounds; the highest total is the champion and wears the crown. The host can also pick any single course.
-- **Bots:** the host can fill the field to 4, 6, 8 or 12 racers (default 8), or choose "Just people". A bot gives up its place when a person joins a full lobby. Solo play has bots too, next to your own ghost.
-- A race ends at the time limit, or 3.5 seconds after the last person has finished. Bots do not hold it up.
-
-| Course | Type | What happens |
-|---|---|---|
-| Candy Dash | Race | As above. |
-| Sky Scramble | Race | As above. |
-| Knock Knock | Race | Six walls of five doors. Some burst open, the rest only wobble. Which ones are real changes every round. |
-| Tipsy Planks | Race | See-saw planks that tip toward the side with more racers on it. |
-| Goo Getaway | Race | A 36 m climb past bumpers, pistons, boulders and cannons while the goo rises behind you. Fall in after your last checkpoint has gone under and you are out. |
-| Trust Fall | Race | Two fields of tiles, each with one hidden solid path, new every round. Every other tile drops. |
-| Spin Cycle | Survival | A hexagon floor with two spinning bars: jump the low one, stay under the high one. The outer rings drop away as time passes. |
-| Meltdown | Final, survival | As above, now at night. |
-| Star Summit | Final, race | A climb past boulders, bumpers, hammers and cannons. The first racer to jump up and grab the star wins. |
-
-How it differs under the hood:
-
-- **One file:** [`wobble-rush/index-fable-5.2-deluxe.html`](wobble-rush/index-fable-5.2-deluxe.html), about 2,000 lines of JavaScript.
-- **Bots** are run by the host's browser and sent to the guests like any other racer.
-- **Door and path layouts** are never sent. Every browser works them out from the same seed, taken from the round's start time.
-- **See-saws** are the one obstacle that is not a pure function of the clock: each browser tilts them from the racer positions it sees.
 
 ---
 
