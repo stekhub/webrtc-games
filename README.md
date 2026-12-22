@@ -4,7 +4,7 @@ Multiplayer browser games. Each one is a single HTML file with no assets and no 
 
 | Game | Play | What it is |
 |---|---|---|
-| **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in eight versions: six by Claude models, one by Qwen and one by Astra. Best with a controller. |
+| **Wobble Rush** | **▶ https://stekhub.github.io/webrtc-games/** | Wobbly obstacle races with googly-eyed monsters, in ten versions: six by Claude models and one each by Qwen, Astra, Sol and Terra. Best with a controller. |
 | **Instagib Duel** | **▶ https://stekhub.github.io/webrtc-games/instagib-duel/** | A fast one-hit-kill arena shooter for up to 6 players. Mouse and keyboard. |
 | **Moonquiver** | **▶ https://stekhub.github.io/webrtc-games/moonquiver/** | A 2D archery brawler for up to 6 players. Three arrows, one hit kills. Keyboard or controller. |
 | **Starblade** | **▶ https://stekhub.github.io/webrtc-games/starblade/** | A third-person laser sword duel for up to 6 players. Three styles, directional slashes, blocks and blade locks. Mouse and keyboard. |
@@ -12,13 +12,13 @@ Multiplayer browser games. Each one is a single HTML file with no assets and no 
 | **Orbweaver** | **▶ https://stekhub.github.io/webrtc-games/orbweaver/** | Light-wall racing around a tiny planet for up to 8 riders. Jumps, wall grinding, pickups, three planets, two modes. Keyboard or controller. |
 | **Slicepunk** | **▶ https://stekhub.github.io/webrtc-games/slicepunk/** | A 3D platformer crossed with an energy-blade duel for up to 6 players. The right stick is your blade, and bodies are cut exactly where it passes. Best with a controller. |
 
-All of them work the same way online: press **Play online** and you land in a lobby with everyone else who is playing. The first player in becomes the host, and a match starts on its own once a second player joins.
+Online, the games work the same way: press **Play online** and you land in a lobby with everyone else who is playing. The first player in becomes the host, and a match starts on its own once a second player joins. Some Wobble Rush versions differ: the host starts the race, and Bounce Parade uses room codes and pairing instead of a shared lobby.
 
 ---
 
-## Wobble Rush: one brief, eight models
+## Wobble Rush: one brief, ten models
 
-Six Claude models, one Qwen model and Astra 6.3 each got the same brief and built their own version: a party obstacle race with googly-eyed monsters, chained triple jumps (a normal jump, a bigger one when you jump again on landing, then a somersault), controller support, and peer-to-peer multiplayer using Instagib Duel's menus and lobby code as a reference. No assets: everything generated in code, in a single HTML file.
+Six Claude models, Qwen, Astra 6.3, Sol 6.2 and Terra 6.1 each got the same brief and built their own version: a party obstacle race with googly-eyed monsters, chained triple jumps (a normal jump, a bigger one when you jump again on landing, then a somersault), controller support, and peer-to-peer multiplayer using Instagib Duel's menus and lobby code as a reference. No assets: everything generated in code, in a single HTML file.
 
 [The Wobble Rush page](https://stekhub.github.io/webrtc-games/) lets you pick a version:
 
@@ -32,15 +32,19 @@ Six Claude models, one Qwen model and Astra 6.3 each got the same brief and buil
 | [**Googly Gauntlet**](https://stekhub.github.io/webrtc-games/wobble-rush/index-opus.5.6.html) | Claude Opus 5.6 | [`index-opus.5.6.html`](wobble-rush/index-opus.5.6.html) | 251 KB | up to 8 |
 | [**Boing Voyage**](https://stekhub.github.io/webrtc-games/wobble-rush/index-sonnet-5.6.html) | Claude Sonnet 5.6 | [`index-sonnet-5.6.html`](wobble-rush/index-sonnet-5.6.html) | 191 KB | up to 8 |
 | [**Bounce Buds**](https://stekhub.github.io/webrtc-games/wobble-rush/index-astra-6.3.html) | Astra 6.3 | [`index-astra-6.3.html`](wobble-rush/index-astra-6.3.html) | 39 KB | up to 6 |
+| [**Bounce Parade**](https://stekhub.github.io/webrtc-games/wobble-rush/index-sol-6.2.html) | Sol 6.2 | [`index-sol-6.2.html`](wobble-rush/index-sol-6.2.html) | 84 KB | 2 |
+| [**Wobble Rush**](https://stekhub.github.io/webrtc-games/wobble-rush/index-terra-6.1.html) | Terra 6.1 | [`index-terra-6.1.html`](wobble-rush/index-terra-6.1.html) | 30 KB | up to 6 |
 
-About the newest three and the Qwen version:
+About the newer versions and the Qwen version:
 
 - **Googly Gauntlet (Opus 5.6):** three courses (Sprinkle Springs, Gumdrop Gearworks, Cloud Nine Climb) and a Mystery Mix that is built anew every time, played over 1 to 6 rounds for points. Long jump, backflip, side flip, wall kick, dive and ground pound on top of the triple jump. Bots, chat and costumes.
 - **Boing Voyage (Sonnet 5.6):** three courses (Jellybean Jamboree, Cuckoo Carousel, Sky-High Scramble) with a relaxed, standard or frantic timer. The same extra moves, bots that can fill the field to 4, 6 or 8, and chat.
 - **Bounce Buds (Astra 6.3):** three tracks (Sherbet Skyway, Mango Mayhem, Neon Narrows) with a 60, 90 or 120 second limit, its own WebGL 2 renderer, up to 5 bots in practice and touch controls. Join before the host starts the race.
+- **Bounce Parade (Sol 6.2):** one course, Sherbet Skyway, with 105 seconds and four checkpoints. Solo, two players on one screen with a split view, or two players online: by room code between tabs of one browser, or over the internet by trading an invite and a reply code. No libraries.
+- **Wobble Rush (Terra 6.1):** one course with spinning bars and bumpers, 120 seconds and a halfway checkpoint. Solo or an online party of up to 6 that the host starts.
 - **Wobble Rush (Qwen):** two levels, Candy Circuit and Tumble Tower.
 
-Each version has its own lobby names, so players of different versions never end up in the same lobby: play the same one as your friends.
+Each version has its own lobby names or rooms, so players of different versions never end up together: play the same one as your friends.
 
 The rest of this section describes the Fable 5.2 version, which was later extended with two more levels.
 
